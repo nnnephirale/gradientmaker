@@ -1,0 +1,7 @@
+/* the colour picker, beside the panel */
+#tint{width:264px;padding:14px;z-index:46;transform:translateX(6px);transform-origin:right center} #tint.on{transform:none}
+.ti-top{display:flex;align-items:center;gap:9px;margin-bottom:12px} .ti-now{width:38px;height:38px;border-radius:99px;flex:none;box-shadow:inset 0 0 0 1px var(--line-2)} .ti-top .field{flex:1;min-width:0;font:300 13.5px var(--mono);letter-spacing:0;user-select:text;-webkit-user-select:text}
+.ti-row{display:flex;align-items:center;gap:9px;height:34px;font-size:13px;color:var(--ink-3)} .ti-row>span{width:12px} .ti-row .hex{width:42px;text-align:right}
+.ti-track{position:relative;flex:1;height:18px;border-radius:99px;box-shadow:inset 0 0 0 1px var(--line);cursor:ew-resize;touch-action:none} .ti-track::before{content:"";position:absolute;inset:-8px 0}
+.ti-track i{position:absolute;top:0;width:18px;height:18px;margin-left:-9px;border-radius:99px;box-shadow:inset 0 0 0 2.5px #fff,0 0 0 1px rgba(0,0,0,.14),0 1px 4px rgba(0,0,0,.28);transition:scale .2s var(--ease)} .ti-track:active i{scale:1.15}
+@media (max-width:760px){ .ti-row{height:42px} }

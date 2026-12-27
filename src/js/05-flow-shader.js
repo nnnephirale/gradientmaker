@@ -4,6 +4,15 @@
    a five-stop ramp dark → light, sheen ridges where the field folds.
    Grain and hatch are the studio's own, measured in exported pixels.
    ══════════════════════════════════════════════════════════════ */
+/* Drift. Normally a straight walk, v per second. With uLoop set (the clip's
+   length on the flow clock) the walk bends into a circle travelled at the same
+   speed, so the last frame meets the first. Shared by flow, image and thermal. */
+const ROAM_GLSL=`uniform float uLoop;
+vec2 roam(vec2 v,float ph){
+  if(uLoop<=0.0) return v*uTime;
+  float a=6.2831853*uTime/uLoop+ph;
+  return length(v)*uLoop/6.2831853*vec2(cos(a),sin(a));
+}`;
 const FLOW_FS=`
 precision highp float;
 uniform vec2  uRes;
@@ -11,8 +20,9 @@ uniform float uTime,uSeed,uOutScale,uSuper,uGrainSeed;
 uniform vec3  uC[7];
 uniform vec3  uHi;
 uniform float uScale,uWarp,uStretch,uAngle,uDetail,uContrast,uSheen,uFolds;
-uniform float uHatch,uHatchGap,uHatchAngle,uBand;
+uniform float uHatch,uHatchGap,uHatchAngle,uBand,uFull;
 uniform float uGrain,uGrainType,uGrainSize;
+${ROAM_GLSL}
 
 vec2 h2(vec2 p){ p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))); return -1.0+2.0*fract(sin(p)*43758.5453123); }
 float noise(vec2 p){                  /* gradient noise, quintic fade */
@@ -28,6 +38,12 @@ float fbm(vec2 p){                    /* fractional octave count = soft Detail s
     s+=a*w*noise(p); n+=a*w; p=m*p; a*=0.5;
   }
   return s/max(n,1e-3);
+}
+/* how far fbm strays from zero at this Detail: averaging octaves pulls it in */
+float fbmSpread(){
+  float a=0.5,s=0.0,n=0.0;
+  for(int i=0;i<6;i++){ float w=a*clamp(uDetail-float(i),0.0,1.0); s+=w*w; n+=w; a*=0.5; }
+  return 0.18*sqrt(s)/max(n,1e-3);
 }
 vec3 ramp(float t){
   t=clamp(t,0.0,1.0)*6.0;
@@ -62,28 +78,30 @@ ${HATCH_GLSL}
 
 void main(){
   vec2 p=(gl_FragCoord.xy-0.5*uRes)/uRes.y;   /* height-relative, so preview = export */
-  float t=uTime;
   /* rotate, then stretch along one axis: long silky streaks */
   vec2 q=rot(radians(uAngle))*p;
   q.x/=uStretch;
   q=q*uScale*2.0+uSeed;
   /* two-pass domain warp — flowing, folded fabric of colour */
-  vec2 w1=vec2(fbm(q+vec2(0.0,0.11*t)),fbm(q+vec2(5.2,1.3)-0.08*t));
-  vec2 w2=vec2(fbm(q+uWarp*w1+vec2(1.7,9.2)+0.05*t),fbm(q+uWarp*w1+vec2(8.3,2.8)-0.06*t));
-  float f=fbm(q+uWarp*w2)*0.5+0.5;
-  f=clamp((f-0.5)*uContrast*1.6+0.5,0.0,1.0);
+  vec2 w1=vec2(fbm(q+roam(vec2(0.0,0.11),0.0)),fbm(q+vec2(5.2,1.3)+roam(vec2(-0.08),2.1)));
+  vec2 w2=vec2(fbm(q+uWarp*w1+vec2(1.7,9.2)+roam(vec2(0.05),4.0)),fbm(q+uWarp*w1+vec2(8.3,2.8)+roam(vec2(-0.06),5.3)));
+  float r=fbm(q+uWarp*w2), f=clamp(r*0.5*uContrast*1.6+0.5,0.0,1.0), fold=f;
+  /* noise piles up around its middle, so read straight it only ever shows the
+     middle colours. Passing it through its own bell curve gives every colour,
+     darkest to lightest, close to an equal share. */
+  if(uFull>0.5&&uBand<0.5) f=1.0/(1.0+exp(-1.28*uContrast*r/fbmSpread()));
   /* sky: the ramp runs down the frame in order, and the warped field only
      nudges it — wide banded sky with soft wavy seams */
-  if(uBand>0.5){ float along=-(rot(radians(uAngle))*p).y; f=clamp(0.5+along*1.04+(f-0.5)*0.42,0.0,1.0); }
+  if(uBand>0.5){ float along=-(rot(radians(uAngle))*p).y; f=clamp(0.5+along*1.04+(f-0.5)*0.42,0.0,1.0); fold=f; }
   vec3 col=ramp(f);
   /* sheen: thin bright ridges where the warped field folds over itself */
-  float ridge=abs(sin(3.14159*(f*uFolds+length(w2)*0.9)));
+  float ridge=abs(sin(3.14159*(fold*uFolds+length(w2)*0.9)));
   float sh=pow(1.0-ridge,8.0)*smoothstep(0.25,0.75,f);
   col=mix(col,uHi,sh*uSheen);
   /* iridescent drift: a tiny hue lean along the warp keeps flat areas alive */
   col+=(vec3(0.02,-0.01,0.03)*w1.x+vec3(-0.02,0.015,0.01)*w2.y)*0.8;
   if(uHatch>0.0001){
-    float spots=smoothstep(0.42,0.62,fbm(p*1.1+vec2(3.1,7.4)+0.02*t+uSeed)*0.5+0.5);
+    float spots=smoothstep(0.42,0.62,fbm(p*1.1+vec2(3.1,7.4)+roam(vec2(0.02),1.0)+uSeed)*0.5+0.5);
     col=mix(col,vec3(1.0),hatchLine()*spots*uHatch*0.6);
   }
   col=clamp(col,0.0,1.0);
@@ -115,7 +133,7 @@ function flowProgram(g,vs,fs){
   g.attachShader(p,sh(g.VERTEX_SHADER,vs)); g.attachShader(p,sh(g.FRAGMENT_SHADER,fs));
   g.bindAttribLocation(p,0,'p'); g.linkProgram(p);
   var L={},names=['uRes','uTime','uSeed','uOutScale','uSuper','uGrainSeed','uHi','uScale','uWarp','uStretch',
-    'uAngle','uDetail','uContrast','uSheen','uFolds','uHatch','uHatchGap','uHatchAngle','uGrain','uGrainType','uGrainSize','uBand'];
+    'uAngle','uDetail','uContrast','uSheen','uFolds','uHatch','uHatchGap','uHatchAngle','uGrain','uGrainType','uGrainSize','uBand','uFull','uLoop'];
   for(var i=0;i<names.length;i++) L[names[i]]=g.getUniformLocation(p,names[i]);
   L.uC=g.getUniformLocation(p,'uC[0]');
   return {p:p,L:L};
@@ -135,7 +153,7 @@ function flowDraw(g,F,w,h,P,t,os,tick){
   g.uniform3fv(L.uC,P.c); g.uniform3fv(L.uHi,P.hi);
   g.uniform1f(L.uScale,P.scale); g.uniform1f(L.uWarp,P.warp); g.uniform1f(L.uStretch,P.stretch);
   g.uniform1f(L.uAngle,P.angle); g.uniform1f(L.uDetail,P.detail); g.uniform1f(L.uContrast,P.contrast);
-  g.uniform1f(L.uSheen,P.sheen); g.uniform1f(L.uFolds,P.folds); g.uniform1f(L.uBand,P.band||0);
+  g.uniform1f(L.uSheen,P.sheen); g.uniform1f(L.uFolds,P.folds); g.uniform1f(L.uBand,P.band||0); g.uniform1f(L.uFull,P.full||0); g.uniform1f(L.uLoop,P.loop||0);
   g.uniform1f(L.uHatch,P.hatch); g.uniform1f(L.uHatchGap,P.hatchGap); g.uniform1f(L.uHatchAngle,P.hatchAngle);
   g.uniform1f(L.uGrain,P.grain); g.uniform1f(L.uGrainType,P.grainType); g.uniform1f(L.uGrainSize,P.grainSize);
   g.drawArrays(g.TRIANGLES,0,3);

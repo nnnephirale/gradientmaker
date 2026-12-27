@@ -17,6 +17,20 @@ const SPECS={
     {k:'detail',   l:'Detail',                             min:1,max:6,step:.01,f:v=>v.toFixed(2)},
     {k:'sheen',    l:'Sheen',    hint:'shine on the folds', min:0,max:1,step:.01,f:pc}
   ],
+  ctlImage:[
+    {k:'like',     l:'Likeness', hint:'how closely it follows the picture', min:0,max:1,step:.01,f:pc},
+    {k:'form',     l:'Detail',   hint:'masses to shapes', min:0,max:1,step:.01,f:pc},
+    {k:'melt',     l:'Melt',     hint:'pulls the shapes along the direction', min:0,max:1.5,step:.01,f:pc},
+    {k:'edge',     l:'Edges',    hint:'soft to cut',      min:0,max:1,step:.01,f:pc},
+    {k:'rim',      l:'Rim',      hint:'pale line around each shape', min:0,max:1,step:.01,f:pc}
+  ],
+  ctlTherm:[
+    {k:'size',   l:'Size',                                min:.4,max:2.5,step:.01,f:v=>v.toFixed(2)+'×'},
+    {k:'rings',  l:'Rings',  hint:'how often the colours repeat', min:.3,max:5,step:.01,f:v=>v.toFixed(2)},
+    {k:'sweep',  l:'Sweep',  hint:'a bright line climbing from edge to core', min:0,max:1,step:.01,f:pc},
+    {k:'wobble', l:'Wobble', hint:'unevenness in the heat', min:0,max:1,step:.01,f:pc},
+    {k:'dots',   l:'Dots',   hint:'fine halftone',        min:0,max:1,step:.01,f:pc}
+  ],
   ctlHatch:[
     {k:'hatch',    l:'Hatch',    hint:'fine lines in soft patches', min:0,max:1,step:.01,f:pc}
   ],

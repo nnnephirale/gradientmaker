@@ -1,0 +1,4 @@
+/* ── thermal: the shape switch, the word field, the photo button ── */
+#shapeSeg,#wordIn{margin-top:10px}
+#photoBtn{height:48px}
+.len{display:flex;align-items:center;gap:8px}

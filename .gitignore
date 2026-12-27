@@ -4,6 +4,8 @@
 *
 !.gitignore
 !index.html
+!changelog.html
+!thermal-ideas.html
 !gradient-studio-v4.html
 !gradient-studio-v5.html
 !gradient-studio-v6.html
@@ -15,3 +17,9 @@
 !scripts/**
 !tests/
 !tests/**
+!gradient-nodes.html
+!gradient-nodes-inspiration.html
+!nodes/
+!nodes/**
+nodes/changelog-comments.json
+changelog-comments.json

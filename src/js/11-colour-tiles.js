@@ -111,7 +111,7 @@ function renderTiles(){
     wrap.querySelector('.kill').addEventListener('click',e=>{
       e.stopPropagation();
       if(S.colors.length<3) return;
-      S.colors.splice(i,1); openIdx=-1; renderTiles(); build();
+      dropSlot(i); S.colors.splice(i,1); openIdx=-1; renderTiles(); build();
     });
 
     /* pad → saturation × brightness */
@@ -169,6 +169,7 @@ function renderTiles(){
 addEventListener('keydown',e=>{ if(e.key==='Escape'&&openIdx>=0) setOpen(-1); });
 
 document.getElementById('addColor').addEventListener('click',()=>{
+  if(S.style==='image'&&S.ref.thumb) return addFromPicture();
   if(S.colors.length>=MAXP-1) return toast('That is plenty');
   const last=hex2lch(S.colors[S.colors.length-1])||{L:.6,C:.14,H:140};
   const H=(last.H+62)%360, L=clamp(last.L+(last.L>0.6?-0.16:0.14),0.15,0.9);
@@ -177,6 +178,8 @@ document.getElementById('addColor').addEventListener('click',()=>{
 });
 addEventListener('paste',e=>{
   if(e.target.matches('input,[contenteditable]')) return;
+  const pic=[...((e.clipboardData||{}).files||[])].find(isPicture);
+  if(pic){ e.preventDefault(); usePicture(pic); return; }
   const t=(e.clipboardData||window.clipboardData).getData('text')||'';
   const clip=readKeyClip(t);
   if(clip){ e.preventDefault(); KEYCLIP=clip; pasteKeys(); return; }

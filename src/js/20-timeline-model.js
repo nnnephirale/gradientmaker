@@ -4,8 +4,9 @@
    short way round. Choices (seed, grain type, colour count) hold.
    ══════════════════════════════════════════════════════════════ */
 const TWEEN_NUM=['depth','softness','grain','grainSize','scatter','warp','bloom','vivid','hueShift',
-  'scale','fwarp','stretch','detail','speed','contrast','sheen','folds','hatch','hatchGap','hatchAngle'];
-const TWEEN_HOLD=['seed','grainType','mode','tones'];
+  'scale','fwarp','stretch','detail','speed','contrast','sheen','folds','hatch','hatchGap','hatchAngle',
+  'like','form','melt','edge','rim','size','rings','sweep','wobble','dots'];
+const TWEEN_HOLD=['shape','seed','grainType','mode','tones'];
 const FPS=30, qt=t=>Math.round(t*FPS)/FPS, DURMAX=60;
 let tlOpen=false, head=0, applying=false, recording=false, KEYCLIP=null;
 const sel=new Set();
@@ -15,7 +16,8 @@ const tl=document.getElementById('tl'), tlPlay=document.getElementById('tlPlay')
       tlNow=document.getElementById('tlNow'), tlDur=document.getElementById('tlDur'),
       tlLoop=document.getElementById('tlLoop'), tlLoopZ=document.getElementById('tlLoopZ'),
       tlTicks=document.getElementById('tlTicks'), tlEmpty=document.getElementById('tlEmpty'),
-      toggleTl=document.getElementById('toggleTl'), lenIn=document.getElementById('lenIn');
+      toggleTl=document.getElementById('toggleTl'), lenIn=document.getElementById('lenIn'),
+      loopIn=document.getElementById('loopIn');
 const uid=()=>Math.random().toString(36).slice(2,10);
 const keyVals=()=>{
   const v={direction:S.direction,colors:S.colors.slice()};

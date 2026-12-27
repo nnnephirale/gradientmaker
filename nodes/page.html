@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gradient Nodes</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+@@ font
+@@ css/01-base.css
+@@ css/02-board.css
+@@ css/03-panel.css
+@@ css/04-save.css
+@@ css/05-colour.css
+</style>
+</head>
+<body>
+<main id="board" aria-label="Node board">
+  <div id="world"><svg id="wires" width="1" height="1"></svg></div>
+  <div id="marquee"></div>
+</main>
+<div id="stage" aria-label="Picture"><canvas id="big"></canvas></div>
+
+<div class="bar tl">
+  <button class="pill" id="nameBtn" aria-expanded="false" title="Your flows"><span></span><i></i></button>
+  <button class="pill" id="addBtn" title="Add a node (A)">Add</button>
+</div>
+<div class="views" id="views" role="group" aria-label="View" title="Switch view (Tab)"><i class="thumb"></i><button data-v="nodes" aria-pressed="true">Nodes</button><button data-v="studio" aria-pressed="false">Studio</button></div>
+<div class="bar bl">
+  <button class="ic" id="undo" title="Undo (⌘Z)" aria-label="Undo"></button><button class="ic" id="redo" title="Redo (⇧⌘Z)" aria-label="Redo"></button><b></b>
+  <button class="ic" id="zoomOut" title="Zoom out" aria-label="Zoom out">−</button><span id="zoomLab" class="num">100%</span><button class="ic" id="zoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+  <button class="ic" id="fit" title="Fit (F)" aria-label="Fit"></button><button class="ic" id="tidy" title="Tidy the board (L)" aria-label="Tidy the board"></button><b></b>
+  <button class="ic" id="suggest" aria-label="Suggestions" aria-pressed="true"></button><button class="ic" id="themeBtn" title="Light or dark" aria-label="Light or dark"></button>
+</div>
+<button class="ic float" id="panelBtn" title="Show or hide the panel (\)" aria-label="Show or hide the panel" aria-pressed="true"></button>
+
+<aside id="panel" aria-label="Settings">
+  <div id="miniBox"><canvas id="mini" title="The picture this flow makes"></canvas></div>
+  <div class="transport"><button class="ic" id="play"></button><div id="scrub" role="slider" tabindex="0" aria-label="Place in the loop" aria-valuemin="0" aria-valuemax="100"></div><span class="num" id="clock"></span></div>
+  <div id="controls"></div>
+  <div class="foot"><button class="btn" id="save">Save picture</button><button class="btn" id="video">Save video</button></div>
+</aside>
+<div id="pop" class="popover"></div>
+<div id="flows" class="popover"></div>
+<div id="peek" class="popover" role="tooltip"></div>
+<div id="tint" class="popover" role="dialog"></div>
+<dialog id="saver"><div class="sv-top"><h2 id="svTitle"></h2><button class="ic" id="svClose" aria-label="Close">×</button></div><div id="svStage"><canvas id="svPic"></canvas></div><div id="svRows"></div><div class="sv-foot"><p id="svNote" role="status"></p><div id="svActs"></div></div></dialog>
+<div id="toast" role="status"></div>
+<input type="file" id="file" accept="image/*" hidden aria-label="Choose a picture">
+<script>
+"use strict";
+@@ ../src/js/01-colour-core.js
+@@ ../src/js/02-colour-generation.js
+@@ ../src/js/03-layout.js
+@@ ../src/js/04-soft-shader.js
+@@ ../src/js/05-flow-shader.js
+@@ ../src/js/05b-image-shader.js
+@@ ../src/js/05c-thermal-shader.js
+@@ ../src/js/07-state-presets.js
+@@ ../src/js/08-theme.js
+@@ js/00-icons.js
+@@ js/01-engine.js
+@@ js/02-nodes.js
+@@ js/02a-symbols.js
+@@ js/02b-words.js
+@@ js/03-studio.js
+@@ js/04-flow.js
+@@ js/05-board.js
+@@ js/05b-previews.js
+@@ js/06-menus.js
+@@ js/07-panel.js
+@@ js/07b-colour.js
+@@ js/06b-suggest.js
+@@ js/08-picture.js
+@@ js/09-export.js
+@@ js/09b-save.js
+@@ js/10-starters.js
+@@ js/11-boot.js
+</script>
+</body>
+</html>

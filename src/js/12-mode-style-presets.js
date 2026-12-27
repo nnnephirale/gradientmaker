@@ -9,7 +9,12 @@ function syncMode(){
   document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.mode)));
   document.getElementById('addColor').classList.toggle('off',single);
   document.getElementById('ramp').classList.toggle('off',!single);
-  document.getElementById('modeHint').textContent = single
+  syncDepth();
+  document.getElementById('modeHint').textContent = S.style==='image'
+    ? (single?'One colour, painted light to dark over the study.':'Read from the picture. Change one and it repaints everywhere that colour sits.')
+    : S.style==='thermal'
+    ? (single?'One colour, from near-black up through it to pale, and back.':'Read from edge to core, in this order. Keep a dark one in the run: it makes the glowing seams.')
+    : single
     ? 'One colour becomes a run of tones in the same family — pale highlight through deep shadow.'
     : 'Your exact colours are kept. Depth adds light and shade without shifting the hues.';
 }
@@ -17,19 +22,31 @@ function syncMode(){
 const STYLE_HINT={
   soft:'Soft blends your colours into a still, smooth field.',
   flow:'Flow folds your colours into moving silk, dark to light.',
-  sky:'Sky lays your colours in soft drifting bands, first colour at the top.'
+  sky:'Sky lays your colours in soft drifting bands, first colour at the top.',
+  image:'',
+  thermal:'Thermal heats a shape from the inside, on black.'
 };
+/* the study's colours are already as deep as the picture, and thermal's are used
+   as given; Depth only has a job
+   there when one colour is spread into tones */
+function syncDepth(){ SLIDERS.depth.classList.toggle('off',S.style==='thermal'||S.style==='image'&&S.mode!=='single'); }
 function syncStyle(){
-  const flow=S.style!=='soft';
+  const flow=S.style!=='soft', image=S.style==='image', therm=S.style==='thermal';
+  if(image&&!S.ref) S.ref=madeStudy('Ember');
   document.querySelectorAll('#styleSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.style)));
   document.getElementById('styleHint').textContent=STYLE_HINT[S.style];
-  renderPresets();
-  ['ctlFlow','motionGrp','copyCode'].forEach(id=>document.getElementById(id).classList.toggle('off',!flow));
+  renderPresets(); renderPicture(); renderThermal();
+  ['motionGrp','copyCode'].forEach(id=>document.getElementById(id).classList.toggle('off',!flow));
+  document.getElementById('ctlFlow').classList.toggle('off',!flow||image||therm);
+  document.getElementById('ctlTherm').classList.toggle('off',!therm);
+  document.getElementById('ctlImage').classList.toggle('off',!image);
+  document.getElementById('ctlHatch').classList.toggle('off',image||therm);
   ['copyCss'].forEach(id=>document.getElementById(id).classList.toggle('off',flow));
   SLIDERS.softness.classList.toggle('off',flow);
   // Depth is shared: sits among the flow sliders (before Folds), or first in Look for soft
-  if(flow) SLIDERS.folds.parentNode.insertBefore(SLIDERS.depth,SLIDERS.folds); else SLIDERS.softness.parentNode.insertBefore(SLIDERS.depth,SLIDERS.softness);
-  syncVideoRow(); syncPlay();
+  if(flow&&!image&&!therm) SLIDERS.folds.parentNode.insertBefore(SLIDERS.depth,SLIDERS.folds); else SLIDERS.softness.parentNode.insertBefore(SLIDERS.depth,SLIDERS.softness);
+  document.getElementById('dirHint').textContent=therm?'leans the heat':image?'the way it melts':'aims the light';
+  syncMode(); renderAspects(); syncVideoRow(); syncPlay();
 }
 document.getElementById('styleSeg').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b||b.dataset.v===S.style) return;
@@ -57,11 +74,13 @@ function renderPresets(){
 presetRow.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
   const p=PRESETS[S.style][b.dataset.p];
+  if(S.style==='image') return useMade(b.dataset.p);
   S.mode='multi'; S.colors=p.c.slice(); openIdx=-1;
-  if(S.style==='soft'){
+  if(S.style==='thermal'){ S.rings=p.rings; S.sweep=p.sweep; }      /* the shape and the rest stay yours */
+  else if(S.style==='soft'){
     ['depth','softness','grain','scatter','bloom','warp','direction'].forEach(k=>S[k]=p[k]);
   }else{
-    S.depth=.2;
+    S.depth=.2; S.full=1;
     ['scale','fwarp','stretch','detail','speed','contrast','sheen','folds','hatch','hatchGap','hatchAngle'].forEach(k=>S[k]=p[k]);
     S.direction=(p.angle+360)%360;
     /* the study's grain was uniform ±g/2; the studio's is a bell of the same spread */

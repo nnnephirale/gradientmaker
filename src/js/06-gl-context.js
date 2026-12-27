@@ -17,7 +17,7 @@ let U={};
   ['uCount','uAspect','uPreserve','uWarp','uFall','uSeed','uGrain',
    'uGrainSize','uGrainType','uOutScale','uSuper','uHatch','uHatchGap','uHatchAngle'].forEach(n=>U[n]=gl.getUniformLocation(prog,n));
 })();
-const FLOW=flowProgram(gl,VS,FLOW_FS);
+const FLOW=flowProgram(gl,VS,FLOW_FS), IMG=imageProgram(gl,VS,IMAGE_FS), THERM=thermalProgram(gl,VS,THERMAL_FS);
 /* what this device can actually draw into — 16384 on desktop, 4096 on plenty
    of older and mobile GPUs */
 const MAXBUF=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_VIEWPORT_DIMS)[0]);

@@ -1,0 +1,51 @@
+#board,#stage{position:fixed;inset:0;touch-action:none;overflow:hidden}
+#board{background-color:var(--board);background-image:radial-gradient(circle,var(--dot) 1px,transparent 1.2px);--z:1;--t:min(1,calc(1.2/var(--z)));--p:min(1,calc(1.62/var(--z)));transition:opacity .25s}
+#board.hand{cursor:grab} #board.panning,#stage.panning{cursor:grabbing} #board.hand *{pointer-events:none}
+#world{position:absolute;left:0;top:0;transform-origin:0 0} #world.glide{transition:transform .45s var(--ease)}
+/* a closer look is at the picture: words stop growing on screen at 120% (--t), and the space around them at 162% (--p) */
+#wires{position:absolute;overflow:visible;left:0;top:0;pointer-events:none}
+.wire{fill:none;stroke:var(--wire);stroke-width:1.6;vector-effect:non-scaling-stroke;transition:opacity .2s}
+.wire.idle{opacity:.45} .wire.near{stroke:var(--ink)} .wire.sig{stroke:var(--signal)} .wire.pull{stroke-dasharray:4 4}
+.hit{fill:none;stroke:transparent;stroke-width:14;vector-effect:non-scaling-stroke;pointer-events:stroke;cursor:pointer}
+@media (hover:hover){ .hit:hover{stroke:var(--line-2)} }
+.pulling .hit{pointer-events:none}
+#marquee{position:absolute;display:none;border:1px solid var(--ink-3);background:var(--line);border-radius:6px;pointer-events:none}
+/* the picture (--w by --h, --m its room) takes up the width the padding gives back, --f times larger. The margin keeps its middle where it was */
+.node{--f:calc((184 - (184 - var(--m))*var(--p))/var(--m));margin-top:calc((36*(1 - var(--p)) - var(--h)*(var(--f) - 1)/2)*1px);position:absolute;left:0;top:0;width:184px;background:var(--panel);border-radius:calc(18px*var(--p));box-shadow:0 0 0 1px var(--line),var(--node-shadow);padding-bottom:calc(9px*var(--p));cursor:default}
+.settle .node{transition:transform .45s var(--ease)}
+.node.sel{box-shadow:0 0 0 calc(1.5px/var(--z)) var(--ink),var(--node-shadow);z-index:2} .node.held{z-index:3;cursor:grabbing}
+.node.aim{box-shadow:0 0 0 calc(2.5px/var(--z)) var(--ink-3)}
+.nh{display:flex;align-items:center;justify-content:space-between;height:calc(36px*var(--p));padding:0 calc(8px*var(--p)) 0 calc(13px*var(--p))} .nt{font-weight:500;font-size:calc(13.5px*var(--t))}
+/* the round mark: filled on the node whose picture is showing */
+.eye{width:calc(22px*var(--p));height:calc(22px*var(--p));border-radius:99px;display:grid;place-items:center;opacity:0;transition:opacity .16s} .eye::after{content:"";width:calc(9px*var(--t));height:calc(9px*var(--t));border-radius:99px;box-shadow:inset 0 0 0 1.5px var(--ink-3);transition:background .16s,box-shadow .16s}
+.node:hover .eye,.shown .eye,.eye:focus-visible{opacity:1} .shown .eye::after{background:var(--ink);box-shadow:none} @media (hover:none){.eye{opacity:1}}
+.nw{position:relative;margin:0 0 calc(8px*var(--p));display:grid;place-items:center} .nw canvas,.need{width:calc(var(--w)*var(--f)*1px)} .nw canvas{display:block;height:calc(var(--h)*var(--f)*1px);border-radius:calc(9px*var(--p));background:var(--tile)}
+.ns{font:300 calc(11px*var(--t))/calc(14.3px*var(--p)) var(--mono);letter-spacing:0;color:var(--ink-2);padding:0 calc(13px*var(--p));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nr{position:relative;height:calc(24px*var(--p));margin-top:calc(3px*var(--p));padding:0 calc(13px*var(--p));display:flex;align-items:center;gap:calc(7px*var(--p));font-size:calc(12.5px*var(--t));color:var(--ink-2)} .nr.dim{color:var(--ink-3)} .nr.right{justify-content:flex-end}
+.inkdot{width:calc(13px*var(--t));height:calc(13px*var(--t));border-radius:99px;background:var(--c);box-shadow:inset 0 0 0 1px var(--line-2);transition:opacity .16s,transform .16s var(--ease)} .inkdot.no{opacity:.22} .inkdot.no+span{opacity:.5}
+/* sockets stay a steady size on screen, and catch the pointer well outside the dot */
+.port{--s:clamp(.8,calc(1/var(--z)),2.4);position:absolute;top:50%;width:10px;height:10px;border-radius:99px;background:var(--panel);box-shadow:inset 0 0 0 1.6px var(--wire);transform:translate(-50%,-50%) scale(var(--s));transition:background .16s,transform .2s var(--ease);cursor:pointer;z-index:2}
+.port::before{content:"";position:absolute;inset:-8px -11px} .port.in{left:0} .port.out{left:100%}
+.port.sig{box-shadow:inset 0 0 0 1.6px var(--signal)} .port.on{background:var(--wire)} .port.sig.on{background:var(--signal)}
+@media (hover:hover){ .port:hover{transform:translate(-50%,-50%) scale(calc(var(--s)*1.5))} }
+.pull-pic .port.in.pic,.pull-sig .port.in.sig,.pull-back .port.out{transform:translate(-50%,-50%) scale(calc(var(--s)*1.35))}
+.pulling{cursor:grabbing}
+/* Studio view */
+#stage{background:radial-gradient(60% 60% at 40% 42%,var(--bg),var(--board));opacity:0;pointer-events:none;transition:opacity .3s}
+#big{position:absolute;left:0;top:0;box-shadow:0 0 0 1px var(--line),0 40px 90px -40px rgba(0,0,0,.35)} .none{visibility:hidden}
+[data-view=studio] #stage{opacity:1;pointer-events:auto} [data-view=studio] #board{opacity:0;pointer-events:none} [data-view=studio] #addBtn,[data-view=studio] #tidy{display:none}
+/* no picture reaches it: an empty frame that says so, never a black square */
+.need,.lack .nw canvas{transition:opacity .2s} .need{position:absolute;inset:0 auto 0 50%;transform:translateX(-50%);display:grid;place-items:center;text-align:center;font-size:calc(12.5px*var(--t));line-height:1.35;color:var(--ink-3);padding:0 calc(14px*var(--p));border-radius:calc(9px*var(--p));background:var(--tile);box-shadow:inset 0 0 0 1px var(--line);opacity:0;pointer-events:none} .lack .need{opacity:1} .lack>.nw canvas{opacity:0}
+#stage.lack::after,#miniBox.lack::after{content:"Plug in a picture";position:absolute;color:var(--ink-3);font-size:13px} #stage.lack{display:grid;place-items:center} #miniBox{position:relative}
+/* suggestions: nodes that are not there yet */
+.ghost{position:absolute;left:0;top:0;padding:calc(6px*var(--p)) calc(6px*var(--p)) calc(9px*var(--p));border-radius:calc(17px*var(--p));text-align:left;background:color-mix(in srgb,var(--panel) 55%,transparent);outline:1.5px dashed var(--line-2);outline-offset:-1.5px;opacity:1;transition:opacity .2s,background .2s,box-shadow .25s;animation:ghost .5s var(--ease) backwards;animation-delay:calc(var(--n)*45ms + 60ms)}
+.ghost canvas{display:block;width:100%!important;height:auto!important;border-radius:calc(11px*var(--p));opacity:.62;transition:opacity .2s} .ghost span{display:block;margin:calc(7px*var(--p)) calc(4px*var(--p)) 0;font-weight:500;font-size:calc(13px*var(--t));line-height:calc(18px*var(--p));color:var(--ink-2);transition:color .2s} .ghost small{display:block;margin:calc(1px*var(--p)) calc(4px*var(--p)) 0;font-size:calc(12px*var(--t));line-height:calc(16px*var(--p));color:var(--ink-3)}
+.ghost.start canvas{opacity:.85} .ghost.start span{font-size:calc(14px*var(--t));color:var(--ink)}
+@media (hover:hover){ .ghost:hover{background:var(--panel);outline-color:transparent;box-shadow:0 0 0 1px var(--line),var(--node-shadow)} .ghost:hover canvas{opacity:1} .ghost:hover span{color:var(--ink)} }
+.ghost:focus-visible{outline:2px solid var(--ink-3)} .ghost:active canvas{opacity:.9}
+@keyframes ghost{from{opacity:0;translate:-10px 0}}
+.ghostw{stroke-dasharray:2 5;stroke-linecap:round;opacity:.7} .moving .ghost,.pulling .ghost,.moving .ghostw,body:has(#pop.on) :is(.ghost,.ghostw){opacity:0;pointer-events:none}
+#suggest[aria-pressed=false]{color:var(--ink-3);opacity:.6}
+.wplus{--s:clamp(.8,calc(1/var(--z)),2.4);position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:99px;background:var(--panel);box-shadow:0 0 0 1px var(--line-2),var(--node-shadow);color:var(--ink);font-size:15px;line-height:1;display:grid;place-items:center;transform:scale(calc(var(--s)*.6));opacity:0;pointer-events:none;transition:opacity .15s,transform .25s var(--ease);z-index:4} .wplus.on{opacity:1;pointer-events:auto;transform:scale(var(--s))} .wplus::before{content:"";position:absolute;inset:-7px}
+.pulling .wplus,.moving .wplus{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){ .ghost{animation:none} }

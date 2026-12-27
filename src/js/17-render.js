@@ -6,6 +6,8 @@ const engine=()=>({direction:S.direction,seed:S.seed,scatter:S.scatter,bloom:S.b
 function currentStops(){
   const lch=S.colors.map(hex2lch).filter(Boolean);
   if(!lch.length) return [lch2hex(0.6,0.14,140)];
+  if(S.style==='image') return imageStops(lch);
+  if(S.style==='thermal') return thermalStops(lch);
   return S.mode==='single'
     ? buildFamily(lch[0],{tones:S.tones,range:0.10+S.depth*0.55,hueShift:S.hueShift})
     : buildPalette(lch.slice(0,MAXP-1),{depth:S.depth});
@@ -14,7 +16,11 @@ function currentStops(){
    resampled to seven in Oklab, with a highlight lifted off the lightest.
    Sky keeps the colours in the order given — first at the top */
 let FP=null;
+/* with Loop on, the drift closes over the length of the clip */
+const loopLen=()=>S.loop?flowTimeAt(S.dur):0;
 function flowParams(){
+  if(S.style==='image') return imageParams();
+  if(S.style==='thermal') return thermalParams();
   const sky=S.style==='sky';
   const labs=STOPS.map(s=>[s.L,s.C*Math.cos(s.H*D),s.C*Math.sin(s.H*D)]);
   if(!sky) labs.sort((a,b)=>a[0]-b[0]);
@@ -27,11 +33,13 @@ function flowParams(){
   }
   const top=sky?labs.reduce((a,b)=>b[0]>a[0]?b:a):labs[m-1];
   const hi=toRgb([Math.min(0.985,top[0]+0.12),top[1]*0.6,top[2]*0.6]);
-  return {c,hi,band:sky?1:0,scale:S.scale,warp:S.fwarp,stretch:S.stretch,angle:S.direction,detail:S.detail,
+  return {c,hi,band:sky?1:0,full:S.full,scale:S.scale,warp:S.fwarp,stretch:S.stretch,angle:S.direction,detail:S.detail,
     contrast:S.contrast,sheen:S.sheen,folds:S.folds,hatch:S.hatch,hatchGap:S.hatchGap,hatchAngle:S.hatchAngle,
-    grain:S.grain*0.22,grainType:S.grainType,grainSize:S.grainSize,seed:(S.seed%1000)/10,speed:S.speed};
+    grain:S.grain*0.22,grainType:S.grainType,grainSize:S.grainSize,seed:(S.seed%1000)/10,speed:S.speed,loop:loopLen()};
 }
 function render(w,h){
+  if(S.style==='thermal'){ thermalDraw(gl,THERM,w,h,FP,ftime,S.outH/Math.max(h,1),grainTick()); return; }
+  if(S.style==='image'){ imageDraw(gl,IMG,w,h,FP,ftime,S.outH/Math.max(h,1),grainTick()); return; }
   if(S.style!=='soft'){ flowDraw(gl,FLOW,w,h,FP,ftime,S.outH/Math.max(h,1),grainTick()); return; }
   gl.useProgram(U.prog);
   gl.viewport(0,0,w,h);

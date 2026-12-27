@@ -6,7 +6,7 @@
 <title>Gradient Studio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&family=Geist:wght@100..900&display=swap" rel="stylesheet">
 <style>
 
 :root{
@@ -386,6 +386,32 @@ section.grp{border-bottom:1px solid var(--line);padding:17px 18px 19px}
 /* while a clip records, the controls rest so nothing can knock the take */
 body.rec .rail,body.rec .tl{pointer-events:none;opacity:.55;transition:opacity .3s}
 @media (hover:none){ .sess .x{opacity:.6} }
+/* ── image style: the picture and the frame over the part being studied ── */
+.picdrop{width:100%;height:76px;margin-top:10px;border-radius:11px;background:var(--row);
+  box-shadow:inset 0 0 0 .5px var(--row-line);font-size:12px;letter-spacing:-.01em;color:var(--ink-3);
+  transition:color .15s,background .15s,transform .2s cubic-bezier(.16,1,.3,1)}
+.picdrop:hover{color:var(--ink);background:var(--row-fill)}
+.picdrop:active{transform:scale(.98)}
+.pic{position:relative;width:fit-content;max-width:100%;margin:10px auto 0;border-radius:11px;overflow:hidden;
+  cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none}
+.pic img{display:block;max-width:100%;max-height:210px;pointer-events:none}
+.picframe{position:absolute;border-radius:4px;pointer-events:none;
+  box-shadow:0 0 0 1.5px rgba(255,255,255,.92),0 0 0 999px rgba(0,0,0,.46)}
+.picframe.all{box-shadow:none}
+.picnew{position:absolute;right:8px;bottom:8px;height:26px;padding:0 11px;border-radius:999px;font-size:11.5px;
+  color:#fff;background:rgba(16,16,16,.66);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  opacity:0;transition:opacity .15s,background .15s}
+.pic:hover .picnew,.picnew:focus-visible{opacity:1}
+.picnew:hover{background:rgba(16,16,16,.86)}
+@media (hover:none){ .picnew{opacity:1} }
+.dropveil{position:absolute;inset:12px;z-index:20;border-radius:18px;display:grid;place-items:center;pointer-events:none;
+  background:var(--pill);box-shadow:inset 0 0 0 1px var(--line-2);font-size:13px;color:var(--ink-2);
+  opacity:0;transition:opacity .2s cubic-bezier(.16,1,.3,1)}
+.dropveil.on{opacity:1}
+/* ── thermal: the shape switch, the word field, the photo button ── */
+#shapeSeg,#wordIn{margin-top:10px}
+#photoBtn{height:48px}
+.len{display:flex;align-items:center;gap:8px}
 </style>
 </head>
 <body>
@@ -422,6 +448,28 @@ body.rec .rail,body.rec .tl{pointer-events:none;opacity:.55;transition:opacity .
           <button data-v="soft" aria-pressed="true">Soft</button>
           <button data-v="flow" aria-pressed="false">Flow</button>
           <button data-v="sky" aria-pressed="false">Sky</button>
+          <button data-v="image" aria-pressed="false">Image</button>
+          <button data-v="thermal" aria-pressed="false">Thermal</button>
+        </div>
+        <div class="off" id="thermBox">
+          <div class="seg" id="shapeSeg">
+            <button data-v="drops">Drops</button>
+            <button data-v="field">Field</button>
+            <button data-v="word">Word</button>
+            <button data-v="photo">Photo</button>
+          </div>
+          <input class="sessname off" id="wordIn" maxlength="16" spellcheck="false" placeholder="Type a word" aria-label="Word">
+          <button class="picdrop off" id="photoBtn"></button>
+          <input type="file" id="photoFile" accept="image/*" hidden aria-label="Choose a photo">
+        </div>
+        <div class="off" id="picBox">
+          <button class="picdrop" id="picDrop">Drop, paste or choose a picture</button>
+          <div class="pic off" id="pic" title="Drag to study one part — double-click for all of it">
+            <img id="picImg" alt="The picture being studied" draggable="false">
+            <div class="picframe" id="picFrame"></div>
+            <button class="picnew" id="picNew">Replace</button>
+          </div>
+          <input type="file" id="picFile" accept="image/*" hidden aria-label="Choose a picture">
         </div>
         <div class="seg mono presets" id="presetRow"></div>
         <div class="hint" id="styleHint"></div>
@@ -443,7 +491,7 @@ body.rec .rail,body.rec .tl{pointer-events:none;opacity:.55;transition:opacity .
         <div class="grp-h">
           <span>Look</span>
           <div class="grp-r"><span class="seedval" id="seedVal" title="Seed"></span><button class="iconbtn" id="shuffle"
-            title="Shuffle — randomises the direction angle and the arrangement (seed; scatter, highlight, distortion in Soft). Your colours, depth, softness and grain are left alone. — R"
+            title="Shuffle — randomises the direction angle and the arrangement (seed; scatter, highlight, distortion in Soft). Image keeps its direction. Your colours, depth, softness and grain are left alone. — R"
             aria-label="Shuffle direction and arrangement">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
               <path d="M2 4h2.6l5.8 8H14"/><path d="M2 12h2.6l5.8-8H14"/>
@@ -455,12 +503,14 @@ body.rec .rail,body.rec .tl{pointer-events:none;opacity:.55;transition:opacity .
           <div class="dial" id="dial" tabindex="0" role="slider" aria-label="Direction" aria-valuemin="0" aria-valuemax="359"><div class="ind"></div></div>
           <div class="dialmeta">
             <div class="ctl-top" style="margin-bottom:0">
-              <span class="ctl-lab">Direction <em>aims the light</em></span>
+              <span class="ctl-lab">Direction <em id="dirHint">aims the light</em></span>
               <span class="ctl-val" id="angleVal"></span>
             </div>
           </div>
         </div>
         <div id="ctlFlow"></div>
+        <div id="ctlImage"></div>
+        <div id="ctlTherm"></div>
         <div id="ctlLook"></div>
         <div class="seg mono" id="grainSeg" style="margin-top:9px">
           <button data-v="0" aria-pressed="true">Fine</button>
@@ -495,7 +545,8 @@ body.rec .rail,body.rec .tl{pointer-events:none;opacity:.55;transition:opacity .
           <button class="btn mono" id="copyHex">Copy colours</button>
         </div>
         <div class="off" id="videoRow">
-          <label class="lenrow">Length <input class="numin" id="lenIn" inputmode="decimal" aria-label="Video length in seconds"><i>s</i></label>
+          <div class="lenrow"><label class="len">Length <input class="numin" id="lenIn" inputmode="decimal" aria-label="Video length in seconds"><i>s</i></label>
+            <label class="tl-loop" title="Ends exactly where it starts, so the video can repeat without a jump"><input type="checkbox" id="loopIn">Perfect loop</label></div>
           <button class="btn full" id="dlVideo" style="margin-top:6px">Download video</button>
           <div class="hint" id="videoHint"></div>
         </div>
@@ -505,6 +556,7 @@ body.rec .rail,body.rec .tl{pointer-events:none;opacity:.55;transition:opacity .
   </aside>
 
   <main class="stage" id="stage">
+    <div class="dropveil" id="dropVeil"><span>Drop to study</span></div>
     <div class="canvaswrap" id="wrap">
      <div class="canvasinner">
       <div class="card" id="card">
@@ -853,6 +905,15 @@ void main(){
    a five-stop ramp dark → light, sheen ridges where the field folds.
    Grain and hatch are the studio's own, measured in exported pixels.
    ══════════════════════════════════════════════════════════════ */
+/* Drift. Normally a straight walk, v per second. With uLoop set (the clip's
+   length on the flow clock) the walk bends into a circle travelled at the same
+   speed, so the last frame meets the first. Shared by flow, image and thermal. */
+const ROAM_GLSL=`uniform float uLoop;
+vec2 roam(vec2 v,float ph){
+  if(uLoop<=0.0) return v*uTime;
+  float a=6.2831853*uTime/uLoop+ph;
+  return length(v)*uLoop/6.2831853*vec2(cos(a),sin(a));
+}`;
 const FLOW_FS=`
 precision highp float;
 uniform vec2  uRes;
@@ -860,8 +921,9 @@ uniform float uTime,uSeed,uOutScale,uSuper,uGrainSeed;
 uniform vec3  uC[7];
 uniform vec3  uHi;
 uniform float uScale,uWarp,uStretch,uAngle,uDetail,uContrast,uSheen,uFolds;
-uniform float uHatch,uHatchGap,uHatchAngle,uBand;
+uniform float uHatch,uHatchGap,uHatchAngle,uBand,uFull;
 uniform float uGrain,uGrainType,uGrainSize;
+${ROAM_GLSL}
 
 vec2 h2(vec2 p){ p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))); return -1.0+2.0*fract(sin(p)*43758.5453123); }
 float noise(vec2 p){                  /* gradient noise, quintic fade */
@@ -877,6 +939,12 @@ float fbm(vec2 p){                    /* fractional octave count = soft Detail s
     s+=a*w*noise(p); n+=a*w; p=m*p; a*=0.5;
   }
   return s/max(n,1e-3);
+}
+/* how far fbm strays from zero at this Detail: averaging octaves pulls it in */
+float fbmSpread(){
+  float a=0.5,s=0.0,n=0.0;
+  for(int i=0;i<6;i++){ float w=a*clamp(uDetail-float(i),0.0,1.0); s+=w*w; n+=w; a*=0.5; }
+  return 0.18*sqrt(s)/max(n,1e-3);
 }
 vec3 ramp(float t){
   t=clamp(t,0.0,1.0)*6.0;
@@ -911,28 +979,30 @@ ${HATCH_GLSL}
 
 void main(){
   vec2 p=(gl_FragCoord.xy-0.5*uRes)/uRes.y;   /* height-relative, so preview = export */
-  float t=uTime;
   /* rotate, then stretch along one axis: long silky streaks */
   vec2 q=rot(radians(uAngle))*p;
   q.x/=uStretch;
   q=q*uScale*2.0+uSeed;
   /* two-pass domain warp — flowing, folded fabric of colour */
-  vec2 w1=vec2(fbm(q+vec2(0.0,0.11*t)),fbm(q+vec2(5.2,1.3)-0.08*t));
-  vec2 w2=vec2(fbm(q+uWarp*w1+vec2(1.7,9.2)+0.05*t),fbm(q+uWarp*w1+vec2(8.3,2.8)-0.06*t));
-  float f=fbm(q+uWarp*w2)*0.5+0.5;
-  f=clamp((f-0.5)*uContrast*1.6+0.5,0.0,1.0);
+  vec2 w1=vec2(fbm(q+roam(vec2(0.0,0.11),0.0)),fbm(q+vec2(5.2,1.3)+roam(vec2(-0.08),2.1)));
+  vec2 w2=vec2(fbm(q+uWarp*w1+vec2(1.7,9.2)+roam(vec2(0.05),4.0)),fbm(q+uWarp*w1+vec2(8.3,2.8)+roam(vec2(-0.06),5.3)));
+  float r=fbm(q+uWarp*w2), f=clamp(r*0.5*uContrast*1.6+0.5,0.0,1.0), fold=f;
+  /* noise piles up around its middle, so read straight it only ever shows the
+     middle colours. Passing it through its own bell curve gives every colour,
+     darkest to lightest, close to an equal share. */
+  if(uFull>0.5&&uBand<0.5) f=1.0/(1.0+exp(-1.28*uContrast*r/fbmSpread()));
   /* sky: the ramp runs down the frame in order, and the warped field only
      nudges it — wide banded sky with soft wavy seams */
-  if(uBand>0.5){ float along=-(rot(radians(uAngle))*p).y; f=clamp(0.5+along*1.04+(f-0.5)*0.42,0.0,1.0); }
+  if(uBand>0.5){ float along=-(rot(radians(uAngle))*p).y; f=clamp(0.5+along*1.04+(f-0.5)*0.42,0.0,1.0); fold=f; }
   vec3 col=ramp(f);
   /* sheen: thin bright ridges where the warped field folds over itself */
-  float ridge=abs(sin(3.14159*(f*uFolds+length(w2)*0.9)));
+  float ridge=abs(sin(3.14159*(fold*uFolds+length(w2)*0.9)));
   float sh=pow(1.0-ridge,8.0)*smoothstep(0.25,0.75,f);
   col=mix(col,uHi,sh*uSheen);
   /* iridescent drift: a tiny hue lean along the warp keeps flat areas alive */
   col+=(vec3(0.02,-0.01,0.03)*w1.x+vec3(-0.02,0.015,0.01)*w2.y)*0.8;
   if(uHatch>0.0001){
-    float spots=smoothstep(0.42,0.62,fbm(p*1.1+vec2(3.1,7.4)+0.02*t+uSeed)*0.5+0.5);
+    float spots=smoothstep(0.42,0.62,fbm(p*1.1+vec2(3.1,7.4)+roam(vec2(0.02),1.0)+uSeed)*0.5+0.5);
     col=mix(col,vec3(1.0),hatchLine()*spots*uHatch*0.6);
   }
   col=clamp(col,0.0,1.0);
@@ -964,7 +1034,7 @@ function flowProgram(g,vs,fs){
   g.attachShader(p,sh(g.VERTEX_SHADER,vs)); g.attachShader(p,sh(g.FRAGMENT_SHADER,fs));
   g.bindAttribLocation(p,0,'p'); g.linkProgram(p);
   var L={},names=['uRes','uTime','uSeed','uOutScale','uSuper','uGrainSeed','uHi','uScale','uWarp','uStretch',
-    'uAngle','uDetail','uContrast','uSheen','uFolds','uHatch','uHatchGap','uHatchAngle','uGrain','uGrainType','uGrainSize','uBand'];
+    'uAngle','uDetail','uContrast','uSheen','uFolds','uHatch','uHatchGap','uHatchAngle','uGrain','uGrainType','uGrainSize','uBand','uFull','uLoop'];
   for(var i=0;i<names.length;i++) L[names[i]]=g.getUniformLocation(p,names[i]);
   L.uC=g.getUniformLocation(p,'uC[0]');
   return {p:p,L:L};
@@ -984,12 +1054,335 @@ function flowDraw(g,F,w,h,P,t,os,tick){
   g.uniform3fv(L.uC,P.c); g.uniform3fv(L.uHi,P.hi);
   g.uniform1f(L.uScale,P.scale); g.uniform1f(L.uWarp,P.warp); g.uniform1f(L.uStretch,P.stretch);
   g.uniform1f(L.uAngle,P.angle); g.uniform1f(L.uDetail,P.detail); g.uniform1f(L.uContrast,P.contrast);
-  g.uniform1f(L.uSheen,P.sheen); g.uniform1f(L.uFolds,P.folds); g.uniform1f(L.uBand,P.band||0);
+  g.uniform1f(L.uSheen,P.sheen); g.uniform1f(L.uFolds,P.folds); g.uniform1f(L.uBand,P.band||0); g.uniform1f(L.uFull,P.full||0); g.uniform1f(L.uLoop,P.loop||0);
   g.uniform1f(L.uHatch,P.hatch); g.uniform1f(L.uHatchGap,P.hatchGap); g.uniform1f(L.uHatchAngle,P.hatchAngle);
   g.uniform1f(L.uGrain,P.grain); g.uniform1f(L.uGrainType,P.grainType); g.uniform1f(L.uGrainSize,P.grainSize);
   g.drawArrays(g.TRIANGLES,0,3);
 }
 
+
+/* ══════════════════════════════════════════════════════════════
+   IMAGE — a painting made from a studied picture (07b does the study).
+   The picture arrives as a small map: for each of its colours, where that
+   colour sits. The shader pulls the map through a flowing warp, lets the
+   colours compete for each pixel, and traces a pale rim where two of them
+   meet. No pixel of the picture itself is ever drawn.
+   Like flow, the functions stand alone so Copy code can paste them.
+   ══════════════════════════════════════════════════════════════ */
+/* shared with thermal (05c) */
+const GRAIN_GLSL=`float hash13(vec3 p3){ p3=fract(p3*0.1031); p3+=dot(p3,p3.zyx+31.32); return fract((p3.x+p3.y)*p3.z); }
+float gcell(vec2 p,float ch){
+  float s=ch+uGrainSeed*7.31;
+  return (hash13(vec3(p,s))+hash13(vec3(p,s+19.7))+hash13(vec3(p,s+53.3))-1.5)*0.5774;
+}
+float gsmooth(vec2 p,float ch){
+  vec2 i=floor(p),f=fract(p),u=f*f*(3.0-2.0*f);
+  return mix(mix(gcell(i,ch),gcell(i+vec2(1,0),ch),u.x),mix(gcell(i+vec2(0,1),ch),gcell(i+vec2(1,1),ch),u.x),u.y)*1.72;
+}
+float gsample(vec2 opx,float ch){
+  float sz=max(uGrainSize,0.001);
+  if(sz<1.0) return gcell(floor(opx),ch)*sz;
+  vec2 p=opx/sz;
+  return mix(gcell(floor(p),ch),gsmooth(p,ch),smoothstep(1.0,1.6,sz));
+}
+float grainAt(vec2 opx,float ch){
+  if(uSuper>0.5){
+    float o=uOutScale*0.25;
+    return (gsample(opx+vec2(-o,-o),ch)+gsample(opx+vec2(o,-o),ch)+gsample(opx+vec2(-o,o),ch)+gsample(opx+vec2(o,o),ch))*0.25;
+  }
+  return gsample(opx,ch);
+}`;
+const LAB_GLSL=`vec3 lab2srgb(vec3 c){
+  vec3 l=vec3(c.x+0.3963377774*c.y+0.2158037573*c.z,c.x-0.1055613458*c.y-0.0638541728*c.z,c.x-0.0894841775*c.y-1.2914855480*c.z);
+  l=l*l*l;
+  vec3 r=clamp(vec3(4.0767416621*l.x-3.3077115913*l.y+0.2309699292*l.z,
+           -1.2684380046*l.x+2.6097574011*l.y-0.3413193965*l.z,
+           -0.0041960863*l.x-0.7034186147*l.y+1.7076147010*l.z),0.0,1.0);
+  return mix(r*12.92,1.055*pow(max(r,1e-5),vec3(1.0/2.4))-0.055,step(0.0031308,r));
+}`;
+const IMAGE_FS=`
+precision highp float;
+uniform vec2  uRes,uMap,uFit;
+uniform float uTime,uSeed,uOutScale,uSuper,uGrainSeed;
+uniform sampler2D uMapA,uMapB;
+uniform vec3  uLab[8];
+uniform vec3  uHi;
+uniform float uLike,uMelt,uStretch,uEdge,uRim,uAngle;
+uniform float uGrain,uGrainType,uGrainSize;
+${ROAM_GLSL}
+
+vec2 h2(vec2 p){ p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))); return -1.0+2.0*fract(sin(p)*43758.5453123); }
+float noise(vec2 p){
+  vec2 i=floor(p),f=fract(p),u=f*f*f*(f*(f*6.0-15.0)+10.0);
+  return mix(mix(dot(h2(i),f),dot(h2(i+vec2(1,0)),f-vec2(1,0)),u.x),
+             mix(dot(h2(i+vec2(0,1)),f-vec2(0,1)),dot(h2(i+vec2(1,1)),f-vec2(1,1)),u.x),u.y);
+}
+float fbm(vec2 p){ mat2 m=mat2(1.6,1.2,-1.2,1.6); return noise(p)+0.45*noise(m*p)+0.18*noise(m*m*p); }
+${GRAIN_GLSL}
+/* cubic B-spline from four bilinear taps: a 64-texel map has to swell to a
+   poster without showing its squares */
+void mapAt(vec2 uv,out vec4 A,out vec4 B){
+  uv=1.0-abs(1.0-mod(uv,2.0));                     /* past the edge, fold back in */
+  vec2 st=uv*uMap-0.5, i=floor(st), f=st-i, f2=f*f, f3=f2*f;
+  vec2 w0=(1.0-3.0*f+3.0*f2-f3)/6.0, w1=(4.0-6.0*f2+3.0*f3)/6.0, w3=f3/6.0, w2=1.0-w0-w1-w3;
+  vec2 g0=w0+w1, g1=w2+w3;
+  vec2 a=(i-0.5+w1/g0)/uMap, b=(i+1.5+w3/g1)/uMap;
+  A=(texture2D(uMapA,a)*g0.x+texture2D(uMapA,vec2(b.x,a.y))*g1.x)*g0.y
+   +(texture2D(uMapA,vec2(a.x,b.y))*g0.x+texture2D(uMapA,b)*g1.x)*g1.y;
+  B=(texture2D(uMapB,a)*g0.x+texture2D(uMapB,vec2(b.x,a.y))*g1.x)*g0.y
+   +(texture2D(uMapB,vec2(a.x,b.y))*g0.x+texture2D(uMapB,b)*g1.x)*g1.y;
+}
+${LAB_GLSL}
+
+void main(){
+  vec2 p=(gl_FragCoord.xy-0.5*uRes)/uRes.y;
+  float ca=cos(radians(uAngle)), sa=sin(radians(uAngle));
+  /* q.y runs the way the dial points; the streaks are long that way */
+  vec2 q=vec2(ca*p.x-sa*p.y, sa*p.x+ca*p.y), s=vec2(uSeed*1.7,uSeed*2.3);
+  vec2 n=vec2(q.x*2.4,q.y*2.4/uStretch)+roam(vec2(0.0,-0.30),0.0);
+  float a1=fbm(n+s), a2=fbm(n+vec2(5.2,1.3)+s+1.1*a1);
+  float tongue=fbm(vec2(q.x*5.2+0.8*a1,q.y*4.0/uStretch)+roam(vec2(0.0,-0.42),2.1)+s.yx+9.1);
+  vec2 d=vec2(0.16*a1,0.34*a2+0.22*tongue)*uMelt;
+  /* Likeness: how far the hand wanders from where the picture put things.
+     The map is only ever displaced, so neighbours stay neighbours. */
+  float free=1.0-uLike;
+  vec2 far=vec2(fbm(q*0.9+s+3.7+roam(vec2(0.03),4.0)),fbm(q*0.9-s+8.1+roam(vec2(-0.03),5.3)));
+  d+=far*free*1.15+vec2(sin(uSeed*5.1),cos(uSeed*3.7))*free*free*0.55;
+  p+=vec2(ca*d.x+sa*d.y,-sa*d.x+ca*d.y);
+  vec2 uv=p*vec2(uFit.x,uFit.y)+0.5; uv.y=1.0-uv.y;
+
+  vec4 A,B; mapAt(uv,A,B);
+  float tot=max(dot(A,vec4(1.0))+dot(B,vec4(1.0)),1e-4); A/=tot; B/=tot;
+
+  /* the two strongest colours here: where they are nearly even is a contour */
+  float m1=0.0,m2=0.0,l1=0.0,l2=0.0,w;
+  for(int i=0;i<8;i++){
+    w=i<4?(i<2?(i==0?A.x:A.y):(i==2?A.z:A.w)):(i<6?(i==4?B.x:B.y):(i==6?B.z:B.w));
+    if(w>m1){ m2=m1; l2=l1; m1=w; l1=uLab[i].x; } else if(w>m2){ m2=w; l2=uLab[i].x; }
+  }
+  vec2 opx=gl_FragCoord.xy*uOutScale;
+  float g0=uGrain>0.0001?grainAt(opx,0.0):0.0;
+  /* grain rocks the contest as well as the ink, so a blend breaks into a
+     stipple of the two real colours, the way a photocopied gradient does */
+  float power=mix(0.75,6.0,uEdge*uEdge), stip=g0*uGrain*66.0;
+  vec3 lab=vec3(0.0); float ws=0.0;
+  for(int i=0;i<8;i++){
+    w=i<4?(i<2?(i==0?A.x:A.y):(i==2?A.z:A.w)):(i<6?(i==4?B.x:B.y):(i==6?B.z:B.w));
+    if(w<=0.0) continue;
+    w=pow(w,power)*exp(stip*(uLab[i].x-0.6));
+    lab+=w*uLab[i]; ws+=w;
+  }
+  lab/=max(ws,1e-9);
+  /* rim: a thin pale line on the light side of a contour; it fades in and out along
+     its length so it reads as drawn, not as an outline filter */
+  float m=(m1-m2)/max(m1+m2,1e-4);
+  float line=exp(-pow((m-0.10)/0.055,2.0))*smoothstep(-0.25,0.35,fbm(q*2.2+s+roam(vec2(0.05),1.0)));
+  float glow=exp(-pow((m-0.10)/0.20,2.0))*0.22;
+  lab=mix(lab,uHi,clamp((line+glow)*smoothstep(0.02,0.12,l1-l2)*smoothstep(0.42,0.66,lab.x),0.0,1.0)*min(uRim*1.5,1.0));
+
+  vec3 col=lab2srgb(lab);
+  if(uGrain>0.0001){
+    vec3 g;
+    if(uGrainType<0.5) g=vec3(g0);
+    else if(uGrainType<1.5) g=vec3(g0,grainAt(opx,71.0),grainAt(opx,137.0));
+    else if(uGrainType<2.5){
+      float fg=g0*0.74+grainAt(opx*2.31,29.0)*0.26, lum=dot(col,vec3(0.2126,0.7152,0.0722));
+      g=vec3(fg*mix(0.30,1.0,clamp(4.0*lum*(1.0-lum),0.0,1.0)));
+    }else g=vec3(sign(g0)*smoothstep(0.34,0.78,abs(g0))*2.1);
+    col+=g*uGrain;
+  }
+  col+=(hash13(vec3(gl_FragCoord.xy,uSeed))-0.5)/255.0;
+  gl_FragColor=vec4(clamp(col,0.0,1.0),1.0);
+}`;
+function imageProgram(g,vs,fs){
+  function sh(t,src){var s=g.createShader(t);g.shaderSource(s,src);g.compileShader(s);
+    if(!g.getShaderParameter(s,g.COMPILE_STATUS))throw new Error(g.getShaderInfoLog(s));return s;}
+  var p=g.createProgram();
+  g.attachShader(p,sh(g.VERTEX_SHADER,vs)); g.attachShader(p,sh(g.FRAGMENT_SHADER,fs));
+  g.bindAttribLocation(p,0,'p'); g.linkProgram(p);
+  var L={},names=['uRes','uMap','uFit','uTime','uSeed','uOutScale','uSuper','uGrainSeed','uMapA','uMapB','uHi','uLike','uMelt',
+    'uStretch','uEdge','uRim','uAngle','uGrain','uGrainType','uGrainSize','uLoop'];
+  for(var i=0;i<names.length;i++) L[names[i]]=g.getUniformLocation(p,names[i]);
+  L.uLab=g.getUniformLocation(p,'uLab[0]');
+  return {p:p,L:L,tex:[g.createTexture(),g.createTexture()],map:null};
+}
+/* P.map is base64: mw × mh × 8 bytes, the eight colours of a texel together */
+function imageMap(g,F,P){
+  if(F.map===P.map) return;
+  F.map=P.map;
+  var s=atob(P.map),n=P.mw*P.mh;
+  for(var k=0;k<2;k++){
+    var b=new Uint8Array(n*4);
+    for(var i=0;i<n;i++) for(var j=0;j<4;j++) b[i*4+j]=s.charCodeAt(i*8+k*4+j);
+    g.activeTexture(g.TEXTURE0+k); g.bindTexture(g.TEXTURE_2D,F.tex[k]);
+    g.texImage2D(g.TEXTURE_2D,0,g.RGBA,P.mw,P.mh,0,g.RGBA,g.UNSIGNED_BYTE,b);
+    g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);
+    g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);
+    g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);
+    g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);
+  }
+}
+function imageDraw(g,F,w,h,P,t,os,tick){
+  var L=F.L; g.useProgram(F.p); g.viewport(0,0,w,h); imageMap(g,F,P);
+  /* a picture of another shape is met halfway: part squeezed, part cropped */
+  var a=w/h, k=Math.sqrt(a/P.ar), fx=1/a, fy=1;
+  if(k>1) fy=1/k; else fx*=k;
+  g.uniform2f(L.uRes,w,h); g.uniform2f(L.uMap,P.mw,P.mh); g.uniform2f(L.uFit,fx,fy);
+  g.uniform1i(L.uMapA,0); g.uniform1i(L.uMapB,1);
+  g.uniform1f(L.uTime,t); g.uniform1f(L.uSeed,P.seed); g.uniform1f(L.uOutScale,os); g.uniform1f(L.uSuper,os>1.15?1:0);
+  g.uniform1f(L.uGrainSeed,P.seed*3.1+(tick%997)*1.618);
+  g.uniform3fv(L.uLab,P.lab); g.uniform3fv(L.uHi,P.hi);
+  g.uniform1f(L.uLike,P.like); g.uniform1f(L.uMelt,P.melt); g.uniform1f(L.uStretch,P.stretch);
+  g.uniform1f(L.uEdge,P.edge); g.uniform1f(L.uRim,P.rim); g.uniform1f(L.uAngle,P.angle);
+  g.uniform1f(L.uGrain,P.grain); g.uniform1f(L.uGrainType,P.grainType); g.uniform1f(L.uGrainSize,P.grainSize); g.uniform1f(L.uLoop,P.loop||0);
+  g.drawArrays(g.TRIANGLES,0,3);
+}
+/* ══════════════════════════════════════════════════════════════
+   THERMAL — a height map, 0 at a shape's edge and 1 at its core, read
+   through a looping run of the colours in the order given, on black.
+   Drops and Field are worked out in the shader; Word and Photo arrive as a
+   map (07c makes it). The functions below stand alone so Copy code can
+   paste them, like flow's.
+   ══════════════════════════════════════════════════════════════ */
+const THERMAL_MAX=11;
+const THERMAL_FS=`
+precision highp float;
+uniform vec2 uRes,uMap;
+uniform float uTime,uSeed,uOutScale,uSuper,uGrainSeed,uGrain,uGrainType,uGrainSize;
+uniform float uShape,uSize,uRings,uSweep,uWobble,uDots,uAngle,uCount;
+uniform vec3 uLab[${THERMAL_MAX}];
+uniform vec3 uHi;
+uniform sampler2D uTex;
+uniform vec3 uTouch;                 /* where the pointer is, and how warm */
+${ROAM_GLSL}
+/* things that go round a whole number of times: per second, or per loop */
+float turns(float v){ return uLoop>0.0?max(1.0,floor(v*uLoop+0.5))*uTime/uLoop:v*uTime; }
+/* a phase that advances, or rocks there and back when it has to come home */
+float sway(float v,float ph){ return uLoop>0.0?v*uLoop/6.2831853*1.4*sin(6.2831853*uTime/uLoop+ph):v*uTime; }
+vec2 h2(vec2 p){ p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))); return -1.0+2.0*fract(sin(p)*43758.5453123); }
+float noise(vec2 p){
+  vec2 i=floor(p),f=fract(p),u=f*f*f*(f*(f*6.0-15.0)+10.0);
+  return mix(mix(dot(h2(i),f),dot(h2(i+vec2(1,0)),f-vec2(1,0)),u.x),
+             mix(dot(h2(i+vec2(0,1)),f-vec2(0,1)),dot(h2(i+vec2(1,1)),f-vec2(1,1)),u.x),u.y);
+}
+${GRAIN_GLSL}
+${LAB_GLSL}
+/* height is 16 bits over two channels, so it is unpacked before it is smoothed */
+vec4 bs(float f){ float f2=f*f,f3=f2*f; return vec4(1.0-3.0*f+3.0*f2-f3,4.0-6.0*f2+3.0*f3,1.0+3.0*f+3.0*f2-3.0*f3,f3)/6.0; }
+vec2 mapAt(vec2 uv){
+  vec2 s=uv*uMap-0.5,i=floor(s),f=s-i; vec4 X=bs(f.x),Y=bs(f.y); vec2 o=vec2(0.0);
+  for(int y=0;y<4;y++) for(int x=0;x<4;x++){
+    vec2 c=clamp(i+vec2(float(x),float(y))-0.5,vec2(0.5),uMap-0.5);   /* hold the edge: falling to zero there would draw a hot line round the frame */
+    vec4 t=texture2D(uTex,c/uMap);
+    float wx=x==0?X.x:x==1?X.y:x==2?X.z:X.w, wy=y==0?Y.x:y==1?Y.y:y==2?Y.z:Y.w;
+    o+=wx*wy*vec2((t.r*65280.0+t.g*255.0)/65535.0,t.b);
+  }
+  return o;
+}
+vec3 ramp(float v){
+  float t=fract(v)*uCount; vec3 a=uLab[0],b=uLab[0];
+  float k=floor(t),n=mod(k+1.0,uCount);
+  for(int i=0;i<${THERMAL_MAX};i++){ if(abs(float(i)-k)<0.5) a=uLab[i]; if(abs(float(i)-n)<0.5) b=uLab[i]; }
+  return mix(a,b,smoothstep(0.0,1.0,t-k));
+}
+void main(){
+  float m=min(uRes.x,uRes.y);
+  vec2 p=(gl_FragCoord.xy-0.5*uRes)/m, P=p/uSize; vec2 ext=uRes/m;
+  float h=0.0,a=1.0;
+  if(uShape<0.5){
+    float f=0.0; vec2 g=vec2(0.0);
+    for(int i=0;i<6;i++){
+      float k=float(i)+uSeed*1.7;
+      vec2 c=0.29*ext*vec2(sin(k*2.4+sway(0.5*(1.0+0.2*sin(k)),k)),cos(k*3.7+sway(0.42,k+1.6)));
+      float r=0.10+0.075*fract(sin(k*12.9)*437.5); vec2 d=P-c; float e=exp(-dot(d,d)/(r*r));
+      f+=e; g-=2.0*d/(r*r)*e;
+    }
+    float u=f-0.32; a=clamp(u/max(length(g)/(m*uSize),1e-4)+0.5,0.0,1.0); h=sqrt(clamp(u/1.25,0.0,1.3));
+  }else if(uShape<1.5){
+    vec2 q=P*1.5+uSeed; vec2 w=vec2(noise(q+roam(vec2(0.11),0.0)),noise(q+7.3+roam(vec2(-0.09),2.1)));
+    h=smoothstep(-0.42,0.42,noise(q*0.9+w*1.3+roam(vec2(0.07),4.0)));
+  }else{
+    vec2 uv=gl_FragCoord.xy/uRes-0.5; uv=uv/uSize+0.5; uv.y=1.0-uv.y;
+    vec2 s=mapAt(uv);
+    float px=clamp(0.4*uMap.x/(uRes.x*uSize),0.04,0.5);
+    if(uShape<2.5){ a=smoothstep(0.5-px,0.5+px,s.y); h=sqrt(max(s.x,0.0)); } else{ vec2 e=(0.5-abs(uv-0.5))*uRes*uSize; a=uSize<0.999?clamp(min(e.x,e.y)+0.5,0.0,1.0):1.0; h=s.x; }
+  }
+  float ca=cos(radians(uAngle)),sa=sin(radians(uAngle));
+  float drift=noise(p*2.2+uSeed+roam(vec2(0.18),5.3))*0.55*uWobble, lean=dot(p,vec2(sa,ca))*0.22;
+  float warm=uTouch.z*exp(-dot(p-uTouch.xy,p-uTouch.xy)/0.018);
+  vec3 dark=vec3(0.10,0.0,-0.01);
+  vec3 lab=ramp(h*uRings+drift+lean+warm*0.55-turns(0.10)+uSeed*0.13);
+  if(uSweep>0.001){
+    float d=h+drift*0.35-(fract(turns(0.34))*1.6-0.2);
+    lab.x*=1.0-uSweep*0.72*smoothstep(0.0,0.03,d)*(1.0-smoothstep(0.0,0.7,d));
+    lab=mix(lab,uHi,uSweep*smoothstep(-0.12,-0.08,d)*(1.0-smoothstep(-0.012,0.012,d)));
+  }
+  if(uShape>0.5&&uShape<1.5) lab=mix(dark,lab,smoothstep(0.16,0.5,h+warm*0.4));
+  else if(uShape>2.5) lab=mix(dark,lab,smoothstep(0.03,0.2,h));
+  else lab.x*=mix(0.72,1.0,smoothstep(0.0,0.35,h));
+  if(uDots>0.001){
+    vec2 g=gl_FragCoord.xy/(m/170.0); g=mat2(0.7071,-0.7071,0.7071,0.7071)*g;
+    float c=length(fract(g)-0.5); lab.x*=mix(1.0,mix(0.42,1.06,1.0-smoothstep(-0.08,0.08,c-(0.18+0.55*lab.x))),uDots);
+  }
+  vec3 col=mix(vec3(0.02,0.016,0.027),lab2srgb(lab),a);
+  if(uGrain>0.0001){
+    vec2 o=gl_FragCoord.xy*uOutScale; vec3 g; float g0=grainAt(o,0.0);
+    if(uGrainType<0.5) g=vec3(g0);
+    else if(uGrainType<1.5) g=vec3(g0,grainAt(o,71.0),grainAt(o,137.0));
+    else if(uGrainType<2.5) g=vec3(g0*0.74+grainAt(o*2.31,29.0)*0.26);
+    else g=vec3(sign(g0)*smoothstep(0.34,0.78,abs(g0))*2.1);
+    col+=g*uGrain*smoothstep(0.02,0.22,dot(col,vec3(0.33)));      /* the black stays clean */
+  }
+  col+=(hash13(vec3(gl_FragCoord.xy,uSeed))-0.5)/255.0;
+  gl_FragColor=vec4(clamp(col,0.0,1.0),1.0);
+}`;
+function thermalProgram(g,vs,fs){
+  function sh(t,src){var s=g.createShader(t);g.shaderSource(s,src);g.compileShader(s);
+    if(!g.getShaderParameter(s,g.COMPILE_STATUS))throw new Error(g.getShaderInfoLog(s));return s;}
+  var p=g.createProgram();
+  g.attachShader(p,sh(g.VERTEX_SHADER,vs)); g.attachShader(p,sh(g.FRAGMENT_SHADER,fs));
+  g.bindAttribLocation(p,0,'p'); g.linkProgram(p);
+  var L={},names=['uRes','uMap','uTex','uHi','uTouch','uTime','uLoop','uSeed','uOutScale','uSuper','uGrainSeed','uGrain','uGrainType',
+    'uGrainSize','uShape','uSize','uRings','uSweep','uWobble','uDots','uAngle','uCount'];
+  for(var i=0;i<names.length;i++) L[names[i]]=g.getUniformLocation(p,names[i]);
+  L.uLab=g.getUniformLocation(p,'uLab[0]');
+  return {p:p,L:L,tex:g.createTexture(),map:null};
+}
+/* P.map is base64 pairs of (value, run length), mw × mh values. A word's map is
+   only its flat shape: it is blown up here like a balloon (the curve a sheet
+   takes when pushed from below and pinned at the outline), so the snippet
+   carries a few KB rather than a few hundred. A photo's map is its light. */
+function thermalMap(g,F,P){
+  if(!P.map||F.map===P.map) return;
+  F.map=P.map;
+  var s=atob(P.map),w=P.mw,h=P.mh,n=w*h,m=new Float32Array(n),u=m,i=0,k,x,y,q=1e-6;
+  for(k=0;k<s.length;k+=2) for(x=s.charCodeAt(k+1);x>0;x--) m[i++]=s.charCodeAt(k)/255;
+  if(P.shape===2){
+    u=new Float32Array(n);
+    for(k=0;k<260;k++) for(y=1;y<h-1;y++) for(x=1;x<w-1;x++){ i=y*w+x; if(m[i]>.5) u[i]+=1.92*((u[i-1]+u[i+1]+u[i-w]+u[i+w]+1)/4-u[i]); }
+    for(i=0;i<n;i++) q=Math.max(q,u[i]);
+    for(i=0;i<n;i++) u[i]=Math.max(0,u[i]/q);
+  }
+  var b=new Uint8Array(n*4);
+  for(i=0;i<n;i++){ var v=Math.round(u[i]*65535); b[i*4]=v>>8; b[i*4+1]=v&255; b[i*4+2]=Math.round(m[i]*255); b[i*4+3]=255; }
+  g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D,F.tex);
+  g.texImage2D(g.TEXTURE_2D,0,g.RGBA,w,h,0,g.RGBA,g.UNSIGNED_BYTE,b);
+  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);
+  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.NEAREST); g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.NEAREST);
+}
+/* touch = [x, y, warmth], measured from the centre in the short side's units */
+function thermalDraw(g,F,w,h,P,t,os,tick,touch){
+  var L=F.L; g.useProgram(F.p); g.viewport(0,0,w,h); thermalMap(g,F,P);
+  g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D,F.tex); g.uniform1i(L.uTex,2);
+  g.uniform2f(L.uRes,w,h); g.uniform2f(L.uMap,P.mw||1,P.mh||1); g.uniform3fv(L.uTouch,touch||[0,0,0]);
+  g.uniform1f(L.uTime,t); g.uniform1f(L.uLoop,P.loop||0); g.uniform1f(L.uSeed,P.seed);
+  g.uniform1f(L.uOutScale,os); g.uniform1f(L.uSuper,os>1.15?1:0); g.uniform1f(L.uGrainSeed,P.seed*3.1+(tick%997)*1.618);
+  g.uniform3fv(L.uLab,P.lab); g.uniform1f(L.uCount,P.count); g.uniform3fv(L.uHi,P.hi);
+  g.uniform1f(L.uShape,P.shape); g.uniform1f(L.uSize,P.size); g.uniform1f(L.uRings,P.rings); g.uniform1f(L.uSweep,P.sweep);
+  g.uniform1f(L.uWobble,P.wobble); g.uniform1f(L.uDots,P.dots); g.uniform1f(L.uAngle,P.angle);
+  g.uniform1f(L.uGrain,P.grain); g.uniform1f(L.uGrainType,P.grainType); g.uniform1f(L.uGrainSize,P.grainSize);
+  g.drawArrays(g.TRIANGLES,0,3);
+}
 const cv=document.getElementById('gl');
 const gl=cv.getContext('webgl',{preserveDrawingBuffer:true,antialias:false,alpha:false});
 let U={};
@@ -1009,7 +1402,7 @@ let U={};
   ['uCount','uAspect','uPreserve','uWarp','uFall','uSeed','uGrain',
    'uGrainSize','uGrainType','uOutScale','uSuper','uHatch','uHatchGap','uHatchAngle'].forEach(n=>U[n]=gl.getUniformLocation(prog,n));
 })();
-const FLOW=flowProgram(gl,VS,FLOW_FS);
+const FLOW=flowProgram(gl,VS,FLOW_FS), IMG=imageProgram(gl,VS,IMAGE_FS), THERM=thermalProgram(gl,VS,THERMAL_FS);
 /* what this device can actually draw into — 16384 on desktop, 4096 on plenty
    of older and mobile GPUs */
 const MAXBUF=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_VIEWPORT_DIMS)[0]);
@@ -1030,7 +1423,13 @@ const DEFAULTS={
   /* flow */
   scale:1.0, fwarp:1.9, stretch:2.4, detail:3.2, speed:0.3,
   contrast:1.0, sheen:0.3, folds:2.0,
-  /* hatch — both styles */
+  full:1,   /* flow shows its whole palette; 0 keeps sessions saved before that as they were */
+  /* image — like: how closely it follows the picture; ref: the study itself
+     (colour map, small thumbnail, crop), see 07b */
+  like:.7, form:.62, melt:.45, edge:.4, rim:.35, ref:null,
+  /* thermal — photo: a small copy of the picture, so it saves with the session */
+  shape:'drops', word:'heat', photo:null, size:1, rings:1.1, sweep:0, wobble:.3, dots:0,
+  /* hatch — soft and flow */
   hatch:0, hatchGap:7, hatchAngle:45,
   /* timeline — keys hold settings at points in time; dur is also the video length */
   keys:[], dur:10, loop:false, ease:'smooth'
@@ -1038,11 +1437,21 @@ const DEFAULTS={
 /* one set of presets per style.
    Soft: candy 3D objects — coins, butterflies, gems, bubbles.
    Flow: jewel tones, folded into silk dark → light.
-   Sky:  banded skies, colours listed top to bottom. */
+   Sky:  banded skies, colours listed top to bottom.
+   Image: heat maps to start from before there is a picture, coldest colour first.
+   Thermal: edge to core; the near-black in each run makes the glowing seams. */
 const SOFT={depth:.3,softness:.45,grain:.3,scatter:.8,bloom:.6,warp:.1};
 const SILK={scale:1.0,fwarp:1.9,stretch:2.4,angle:-20,detail:3.2,speed:.3,contrast:1.1,sheen:.35,folds:2.2,hatch:0,hatchGap:7,hatchAngle:45,grain:.03};
 const SKY ={scale:.7,fwarp:1.0,stretch:3.6,angle:0,detail:2.0,speed:.15,contrast:.9,sheen:.06,folds:1.2,hatch:0,hatchGap:7,hatchAngle:45,grain:.06};
+const HEAT={seed:3,bodies:6,base:-.12,rise:.62,core:.42};
 const PRESETS={
+  thermal:{
+    Iris:   {c:['#35d07a','#1aa0b8','#2340c8','#a060e0','#e8a0e8','#3a2410','#c89a30'],rings:1.1,sweep:0},
+    Abyss:  {c:['#00020c','#0412a8','#0a3fd0','#12a8c8','#8eeefc','#19b4d0','#0a2fc0'],rings:.6,sweep:.9},
+    Ember:  {c:['#12040a','#5a0a3c','#d01c3c','#ff7a48','#ffd9a0','#e0483a','#3a0c5a'],rings:1,sweep:0},
+    Lagoon: {c:['#7fe8ff','#2a8fe0','#0a1c58','#1c1404','#b87a1c','#f2c25a','#0c2a4a'],rings:1.15,sweep:0},
+    Orchid: {c:['#f0b4ec','#c050d8','#241008','#7a5a10','#58d860','#1c4a30','#8898d8'],rings:2.2,sweep:0}
+  },
   soft:{
     Coin:     {...SOFT,c:['#FF4A12','#FF8A2A','#FFC46B'],direction:140},
     Butterfly:{...SOFT,c:['#4B32D0','#8C6CF2','#3FC7C0'],direction:200},
@@ -1066,18 +1475,26 @@ const PRESETS={
     Party:   {...SKY,c:['#4FC3E8','#C9A4F0','#FF9FD0','#FFD45A','#7EDB5E','#2DBE4A'],fwarp:1.2},
     Bubblegum:{...SKY,c:['#9C7CF4','#D795EE','#FF9FCB','#FFC4A6','#FFE3B8']},
     Wins:    {...SKY,c:['#1EC4B0','#6FA8F0','#FFC21A','#FF9A4A','#FF7FB0'],contrast:.8}
+  },
+  image:{
+    Ember:   {...HEAT,c:['#8A5A36','#E3120F','#E8475A','#EE9BE6','#F6D9F8']},
+    Infra:   {...HEAT,c:['#14104A','#6A1BB8','#E0287A','#FF8A3C','#FFE9A8'],seed:8,bodies:4},
+    Moss:    {...HEAT,c:['#2B3320','#4F7A2A','#A9C93A','#F0E48A','#FBF6DC'],seed:21,bodies:5}
   }
 };
 /* each style keeps its own look. Colours, format and content are shared, but
    switching style never carries one style's sliders into another — Flow looks
    the same whether you arrive from Soft or from Sky */
 const LOOK_KEYS=['direction','seed','depth','softness','grain','grainType','grainSize','scatter','warp','bloom',
-  'vivid','tones','hueShift','scale','fwarp','stretch','detail','speed','contrast','sheen','folds','hatch','hatchGap','hatchAngle'];
+  'vivid','tones','hueShift','scale','fwarp','stretch','detail','speed','contrast','sheen','folds','hatch','hatchGap','hatchAngle',
+  'like','form','melt','edge','rim','size','rings','sweep','wobble','dots'];
 const STYLE_LOOK={
   soft:{},
   flow:{},
   sky:{direction:0,scale:SKY.scale,fwarp:SKY.fwarp,stretch:SKY.stretch,detail:SKY.detail,speed:SKY.speed,
-       contrast:SKY.contrast,sheen:SKY.sheen,folds:SKY.folds,grain:Math.round(SKY.grain*455)/100}
+       contrast:SKY.contrast,sheen:SKY.sheen,folds:SKY.folds,grain:Math.round(SKY.grain*455)/100},
+  thermal:{direction:0,speed:.45,grain:.12,grainSize:1},
+  image:{direction:0,stretch:2.6,speed:.3,grain:.45,grainSize:1.4,depth:.7}
 };
 const pickLook=o=>Object.fromEntries(LOOK_KEYS.map(k=>[k,o[k]]));
 DEFAULTS.bank=Object.fromEntries(Object.keys(STYLE_LOOK).map(st=>[st,pickLook({...DEFAULTS,...STYLE_LOOK[st]})]));
@@ -1085,6 +1502,385 @@ let S=structuredClone(DEFAULTS), STOPS=[], PTS=[];
 const spreadOf  = s => 0.30+0.78*s;
 const falloffOf = s => 2.30-1.62*s;
 
+
+/* ══════════════════════════════════════════════════════════════
+   IMAGE STUDY — looks at a picture and writes down what makes it work:
+   its colours and how much of each, where they sit, which way the shapes
+   run, how sharp the edges are, whether they carry a pale rim, how heavy the
+   grain is. Everything happens in the page; the picture is never uploaded.
+   ══════════════════════════════════════════════════════════════ */
+const MAPL=64, KMAX=7;
+const labDist2=(a,i,b,j)=>{ const x=a[i]-b[j],y=a[i+1]-b[j+1],z=a[i+2]-b[j+2]; return x*x+y*y+z*z; };
+const lch2lab=c=>[c.L,c.C*Math.cos(c.H*D),c.C*Math.sin(c.H*D)];
+const lab2lch=(L,a,b)=>({L,C:Math.hypot(a,b),H:(Math.atan2(b,a)/D+360)%360});
+const srcW=s=>s.naturalWidth||s.width, srcH=s=>s.naturalHeight||s.height;
+function scratch(w,h){ const c=document.createElement('canvas'); c.width=w; c.height=h; return c; }
+/* the cropped part of a picture as Oklab floats, long side = long */
+function labOf(src,crop,long){
+  const cw=Math.max(1,crop.w*srcW(src)), ch=Math.max(1,crop.h*srcH(src)), k=long/Math.max(cw,ch);
+  const w=Math.max(2,Math.round(cw*k)), h=Math.max(2,Math.round(ch*k));
+  const x=scratch(w,h).getContext('2d',{willReadFrequently:true});
+  x.fillStyle='#fff'; x.fillRect(0,0,w,h);           /* see-through parts read as paper */
+  x.imageSmoothingQuality='high';
+  x.drawImage(src,crop.x*srcW(src),crop.y*srcH(src),cw,ch,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data, px=new Float32Array(w*h*3);
+  for(let i=0,j=0;j<px.length;i+=4,j+=3){
+    const o=lin2oklab(s2l(d[i]/255),s2l(d[i+1]/255),s2l(d[i+2]/255));
+    px[j]=o[0]; px[j+1]=o[1]; px[j+2]=o[2];
+  }
+  return {w,h,px};
+}
+function blur1(src,w,h,sig){                         /* one plane, edges held */
+  if(sig<0.15) return src;
+  const r=Math.ceil(sig*2.6), k=[]; let s=0;
+  for(let i=-r;i<=r;i++){ const v=Math.exp(-i*i/(2*sig*sig)); k.push(v); s+=v; }
+  const t=new Float32Array(w*h), o=new Float32Array(w*h);
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    let v=0; for(let i=-r;i<=r;i++) v+=k[i+r]*src[y*w+clamp(x+i,0,w-1)]; t[y*w+x]=v/s; }
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    let v=0; for(let i=-r;i<=r;i++) v+=k[i+r]*t[clamp(y+i,0,h-1)*w+x]; o[y*w+x]=v/s; }
+  return o;
+}
+
+/* a poster shot on a table: step inside the plain border, twice if there is
+   paper around the art as well. Only a clean rectangle counts as a frame, so
+   an orange on a white ground keeps its ground. With several posters in the
+   shot, the one whose own paper shows all the way round is the one on top. */
+function findFrame(src){
+  const {w,h,px}=labOf(src,{x:0,y:0,w:1,h:1},112);
+  let R={x0:0,y0:0,x1:w,y1:h}, found=false;
+  const ringOf=(r,n)=>{
+    const ring=[];
+    for(let x=r.x0+n;x<r.x1-n;x++) ring.push((r.y0+n)*w+x,(r.y1-1-n)*w+x);
+    for(let y=r.y0+1+n;y<r.y1-1-n;y++) ring.push(y*w+r.x0+n,y*w+r.x1-1-n);
+    const med=[0,1,2].map(c=>ring.map(i=>px[i*3+c]).sort((a,b)=>a-b)[ring.length>>1]);
+    const flat=i=>labDist2(px,i*3,med,0)<0.0081;
+    const part=lim=>ring.filter(i=>labDist2(px,i*3,med,0)<lim).length/ring.length;
+    return {ring,flat,part:part(0.0081),even:part(0.0012)};
+  };
+  for(let pass=0;pass<3;pass++){
+    const {ring,flat,part,even}=ringOf(R,0);
+    /* a table top is truly even; the edges of a dark photo are only roughly so */
+    if((pass?part:even)<0.6) break;
+    const bg=new Uint8Array(w*h), q=ring.filter(flat); q.forEach(i=>bg[i]=1);
+    while(q.length){
+      const i=q.pop(), x=i%w, y=(i-x)/w;
+      for(const [a,b] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]){
+        if(a<R.x0||a>=R.x1||b<R.y0||b>=R.y1) continue;
+        const j=b*w+a; if(!bg[j]&&flat(j)){ bg[j]=1; q.push(j); }
+      }
+    }
+    let best=0,B=null; const seen=[];                                /* the rectangle that holds most art, least border */
+    const col=new Float32Array(w);
+    for(let y0=R.y0;y0<R.y1;y0++){
+      col.fill(0);
+      for(let y=y0;y<R.y1;y++){
+        let run=0,st=R.x0,rb=0,rr=null;
+        for(let x=R.x0;x<R.x1;x++){
+          col[x]+=bg[y*w+x]?-3:1;
+          if(run<=0){ run=0; st=x; }
+          run+=col[x];
+          if(run>rb){ rb=run; rr={x0:st,y0,x1:x+1,y1:y+1}; }
+        }
+        if(!rr) continue;
+        if(rb>best){ best=rb; B=rr; }
+        if(pass===0&&!((y0|y)&1)) seen.push([rb,rr]);
+      }
+    }
+    if(!B) break;
+    let bp=0.8;
+    seen.filter(c=>c[0]>best*0.45).forEach(([,r])=>{
+      if(r.x1-r.x0<12||r.y1-r.y0<12) return;
+      const p=ringOf(r,1).part; if(p>bp){ bp=p; B=r; }
+    });
+    const area=(B.x1-B.x0)*(B.y1-B.y0), was=(R.x1-R.x0)*(R.y1-R.y0);
+    let art=0; for(let y=B.y0;y<B.y1;y++) for(let x=B.x0;x<B.x1;x++) art+=1-bg[y*w+x];
+    if(area>was*0.96||area<w*h*0.04||art<area*0.9) break;
+    R=B; found=true;
+  }
+  if(!found) return {x:0,y:0,w:1,h:1};
+  const ix=(R.x1-R.x0)*0.035, iy=(R.y1-R.y0)*0.025;    /* a hair inside, past a crooked edge */
+  return {x:(R.x0+ix)/w,y:(R.y0+iy)/h,w:(R.x1-R.x0-2*ix)/w,h:(R.y1-R.y0-2*iy)/h};
+}
+
+/* k-means in Oklab. Vivid pixels count for more, so a thin hot edge or a small
+   bright accent earns its own colour. fixed = colours to keep, one more to find */
+function findColours({px},fixed){
+  const n=px.length/3, wt=new Float32Array(n), rnd=mulberry32(11), C=[];
+  for(let i=0;i<n;i++) wt[i]=1+7*Math.hypot(px[i*3+1],px[i*3+2]);
+  const near=new Float32Array(n).fill(1e9);
+  const add=c=>{ C.push(c); for(let i=0;i<n;i++) near[i]=Math.min(near[i],labDist2(px,i*3,c,0)); };
+  const draw=()=>{ let s=0; for(let i=0;i<n;i++) s+=near[i]*wt[i];
+    let r=rnd()*s; for(let i=0;i<n;i++){ r-=near[i]*wt[i]; if(r<=0) return i; } return n-1; };
+  const at=i=>[px[i*3],px[i*3+1],px[i*3+2]];
+  const keep=fixed?fixed.length:0, K=fixed?keep+1:18;
+  if(fixed){                                          /* only what the palette misses gets a say */
+    fixed.forEach(add);
+    for(let i=0;i<n;i++) wt[i]*=near[i]<0.0025?0.001:near[i];
+  } else add(at(Math.floor(rnd()*n)));
+  while(C.length<K){                                  /* the best of a few candidates */
+    let bi=0,bg=-1;
+    for(let t=0;t<6;t++){ const i=draw(),c=at(i); let g=0;
+      for(let j=0;j<n;j+=5) g+=Math.max(0,near[j]-labDist2(px,j*3,c,0))*wt[j];
+      if(g>bg){ bg=g; bi=i; } }
+    add(at(bi));
+  }
+  const own=new Uint8Array(n);
+  let share=[];
+  for(let it=0;it<16;it++){
+    const s=C.map(()=>[0,0,0,0,0]);
+    for(let i=0;i<n;i++){
+      let b=0,bd=1e9; for(let k=0;k<C.length;k++){ const d=labDist2(px,i*3,C[k],0); if(d<bd){ bd=d; b=k; } }
+      own[i]=b; const o=s[b], w=wt[i]; o[0]+=w*px[i*3]; o[1]+=w*px[i*3+1]; o[2]+=w*px[i*3+2]; o[3]+=w; o[4]++;
+    }
+    s.forEach((o,k)=>{ if(k>=keep&&o[3]) C[k]=[o[0]/o[3],o[1]/o[3],o[2]/o[3]]; });
+    share=s.map(o=>o[4]/n);
+  }
+  if(fixed) return C[C.length-1];
+  let P=C.map((c,k)=>({c,s:share[k]})).filter(p=>p.s>0);
+  /* fold together what the eye would call one colour. Size barely protects a
+     colour, or a long run of pinks would crowd out a small patch of olive */
+  for(;;){
+    let bi=-1,bj=-1,bd=1e9;
+    for(let i=0;i<P.length;i++) for(let j=i+1;j<P.length;j++){
+      const d=Math.sqrt(labDist2(P[i].c,0,P[j].c,0))*(0.75+Math.min(0.35,Math.min(P[i].s,P[j].s)*6));
+      if(d<bd){ bd=d; bi=i; bj=j; } }
+    if(P.length<=2||(bd>0.055&&P.length<=KMAX)) break;
+    const a=P[bi],b=P[bj],s=a.s+b.s;
+    P[bi]={c:a.c.map((v,i)=>(v*a.s+b.c[i]*b.s)/s),s}; P.splice(bj,1);
+  }
+  /* an average is always duller than what was averaged. Each colour is read
+     again from its own pixels with the vivid ones leading, as the eye does */
+  const F=P.map(()=>[0,0,0,0]);
+  for(let i=0;i<n;i++){
+    let b=0,bd=1e9; P.forEach((p,k)=>{ const d=labDist2(px,i*3,p.c,0); if(d<bd){ bd=d; b=k; } });
+    const w=(0.03+Math.hypot(px[i*3+1],px[i*3+2]))**3, o=F[b];
+    for(let c=0;c<3;c++) o[c]+=w*px[i*3+c]; o[3]+=w;
+  }
+  return F.filter(o=>o[3]).map(o=>[o[0]/o[3],o[1]/o[3],o[2]/o[3]]).sort((a,b)=>a[0]-b[0]);
+}
+
+/* where each colour sits: every pixel shares itself among the colours by
+   nearness, then the shares are averaged down to the map */
+function mapColours({w,h,px},C){
+  const k=MAPL/Math.max(w,h), mw=Math.max(4,Math.round(w*k)), mh=Math.max(4,Math.round(h*k));
+  const m=new Float32Array(mw*mh*8), cnt=new Float32Array(mw*mh), s=new Float32Array(8);
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const i=(y*w+x)*3, o=Math.min(mh-1,Math.floor(y*mh/h))*mw+Math.min(mw-1,Math.floor(x*mw/w));
+    let t=0; for(let c=0;c<C.length;c++){ const d=labDist2(px,i,C[c],0)+0.0006; s[c]=1/(d*d); t+=s[c]; }
+    for(let c=0;c<C.length;c++) m[o*8+c]+=s[c]/t;
+    cnt[o]++;
+  }
+  const b=new Uint8Array(m.length);
+  for(let i=0;i<b.length;i++) b[i]=Math.round(255*m[i]/Math.max(1,cnt[i>>3]));
+  return {mw,mh,map:b64(b)};
+}
+const b64=u8=>{ let s=''; for(let i=0;i<u8.length;i+=4096) s+=String.fromCharCode.apply(null,u8.subarray(i,i+4096)); return btoa(s); };
+const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+
+/* the way the shapes run (0 = upright), how much they agree, how sharp the
+   edges are and how much of the picture is thin pale line */
+function readForm({w,h,px}){
+  const L=new Float32Array(w*h); for(let i=0;i<L.length;i++) L[i]=px[i*3];
+  const B=blur1(L,w,h,1.2), W=blur1(L,w,h,4.5);
+  let xx=0,yy=0,xy=0,mean=0,line=0; const g=[];
+  for(let i=0;i<L.length;i++) mean+=B[i]; mean/=L.length;
+  let v=0; for(let i=0;i<L.length;i++) v+=(B[i]-mean)**2;
+  const sd=Math.sqrt(v/L.length)+0.02;
+  for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){
+    const i=y*w+x, gx=B[i+1]-B[i-1], gy=B[i+w]-B[i-w];
+    xx+=gx*gx; yy+=gy*gy; xy+=gx*gy; g.push(Math.hypot(gx,gy));
+    line+=Math.max(0,B[i]-W[i]-0.02);
+  }
+  g.sort((a,b)=>a-b);
+  const co=Math.hypot(xx-yy,2*xy)/(xx+yy+1e-9);
+  /* the gradient crosses the shapes, so the shapes run a quarter turn from it */
+  let dir=0.5*Math.atan2(2*xy,xx-yy)/D; if(dir>90) dir-=180; if(dir<-90) dir+=180;
+  return {dir:co<0.06?0:dir,co,edge:g[Math.floor(g.length*0.93)]/sd,line:line/g.length/sd};
+}
+/* grain from the original pixels: what is left in the quietest tiles once the
+   smooth part is taken away, and how far one speck reaches into the next */
+function readGrain(src,crop){
+  const N=Math.min(384,Math.floor(crop.w*srcW(src)),Math.floor(crop.h*srcH(src))), all=[];
+  if(N<48) return {std:0,size:1};
+  const x=scratch(N,N).getContext('2d',{willReadFrequently:true});
+  for(const [u,v] of [[.25,.25],[.75,.25],[.5,.5],[.25,.75],[.75,.75]]){
+    const X=clamp((crop.x+crop.w*u)*srcW(src)-N/2,0,srcW(src)-N), Y=clamp((crop.y+crop.h*v)*srcH(src)-N/2,0,srcH(src)-N);
+    x.drawImage(src,Math.round(X),Math.round(Y),N,N,0,0,N,N);
+    const d=x.getImageData(0,0,N,N).data, l=new Float32Array(N*N);
+    for(let i=0;i<l.length;i++) l[i]=(d[i*4]*0.2126+d[i*4+1]*0.7152+d[i*4+2]*0.0722)/255;
+    const b=blur1(l,N,N,2.2); for(let i=0;i<l.length;i++) l[i]-=b[i];
+    for(let ty=0;ty+16<=N;ty+=16) for(let tx=0;tx+16<=N;tx+=16){
+      let s=0,c=0;
+      for(let j=ty;j<ty+16;j++) for(let i=tx;i<tx+15;i++){ const a=l[j*N+i]; s+=a*a; c+=a*l[j*N+i+1]; }
+      all.push([Math.sqrt(s/240),c/(s+1e-9)]);
+    }
+  }
+  all.sort((a,b)=>a[0]-b[0]);
+  const q=all.slice(Math.floor(all.length*0.12),Math.floor(all.length*0.4));
+  const mid=k=>q.reduce((s,a)=>s+a[k],0)/q.length;
+  /* in a small picture leaves and pebbles are as fine as grain, so trust it less */
+  const trust=clamp((Math.max(crop.w*srcW(src),crop.h*srcH(src))-350)/500);
+  return {std:mid(0)*trust,size:clamp(1+2.2*mid(1),1,3)};
+}
+
+/* the whole study. src: any canvas/image/bitmap. fine: the same picture at
+   full size, for the grain (a thumbnail has none left) */
+function studyPicture(src,crop,fine){
+  const P=labOf(src,crop,176), C=findColours(P), f=readForm(P), gr=fine?readGrain(fine,crop):null;
+  const ar=crop.w*srcW(src)/(crop.h*srcH(src));
+  const look={direction:Math.round((f.dir+360)%360), stretch:snap(clamp(1.4+f.co*3.4,1,6),.01),
+    edge:snap(clamp(0.16+f.edge*0.32,.1,.7),.01), rim:snap(clamp((f.line-0.012)*7,0,.9),.01)};
+  if(gr){
+    look.grain=snap(clamp((gr.std-0.003)*18,0,.6),.01);
+    look.grainSize=snap(clamp(gr.size**.35*Math.max(S.outW,S.outH)/Math.max(crop.w*srcW(fine),crop.h*srcH(fine)),1,3),.01);
+  }
+  return {ref:{...mapColours(P,C),k:C.length,ar,src:C.map(c=>[...c].map(v=>+v.toFixed(4))),crop},
+          colors:C.map(c=>{ const q=lab2lch(...c); return lch2hex(q.L,q.C,q.H).hex; }),look,read:{...f,...gr}};
+}
+
+/* ── studies made without a picture: a fire of our own, painted by noise and
+   put through the same map, so the style has something to show from the start */
+function madeStudy(name){
+  const p=PRESETS.image[name], w=112,h=112, rnd=mulberry32(p.seed), px=new Float32Array(w*h*3);
+  const cols=p.c.map(x=>lch2lab(hex2lch(x))), G=new Float32Array(33*33*2).map(()=>rnd()*2-1);
+  const at=(x,y,o)=>{ const i=((x%33)+33)%33, j=((y%33)+33)%33; return G[(j*33+i)*2+o]; };
+  const vn=(x,y,o)=>{ const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g);
+    return (at(i,j,o)*(1-u)+at(i+1,j,o)*u)*(1-v)+(at(i,j+1,o)*(1-u)+at(i+1,j+1,o)*u)*v; };
+  /* a few standing shapes, warm at the core, brightest just under the skin */
+  const bodies=Array.from({length:p.bodies},()=>({x:rnd(),y:.35+rnd()*.7,r:.07+rnd()*.11,t:2.0+rnd()*1.6}));
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const u=x/w, v=y/h, wob=vn(u*3,v*2+4,0)*.10;
+    let t=p.base+p.rise*v+.30*vn(u*7+wob*9,v*2.1,0)+.18*vn(u*13,v*4+7,1);
+    for(const b of bodies){
+      const d=Math.hypot((u-b.x+wob*.5)/b.r,(v-b.y)/(b.r*b.t)), skin=Math.exp(-((d-.92)**2)/.05), core=Math.exp(-d*d*2.4);
+      t=t*(1-.7*skin)+.97*.7*skin; t=t*(1-.8*core)+p.core*.8*core;
+    }
+    const s=clamp(t)*(cols.length-1), k=Math.min(Math.floor(s),cols.length-2), f=s-k, i=(y*w+x)*3;
+    for(let c=0;c<3;c++) px[i+c]=cols[k][c]+(cols[k+1][c]-cols[k][c])*f;
+  }
+  return {...mapColours({w,h,px},cols),k:cols.length,ar:1,src:cols.map(c=>c.map(v=>+v.toFixed(4))),crop:null,thumb:null,made:name};
+}
+
+/* the map as drawn: Detail decides how much of the small stuff survives */
+let mapMemo={};
+function drawnMap(R,detail){
+  if(mapMemo.map===R.map&&mapMemo.d===detail) return mapMemo.out;
+  const b=unb64(R.map), n=R.mw*R.mh, sig=7*Math.pow(1-detail,1.6), o=new Uint8Array(n*8);
+  for(let c=0;c<R.k;c++){
+    const pl=new Float32Array(n); for(let i=0;i<n;i++) pl[i]=b[i*8+c];
+    const q=blur1(pl,R.mw,R.mh,sig); for(let i=0;i<n;i++) o[i*8+c]=Math.round(q[i]);
+  }
+  mapMemo={map:R.map,d:detail,out:b64(o)};
+  return mapMemo.out;
+}
+/* one colour per map slot. With the palette the study found, each colour keeps
+   its place however far it is repainted. Any other palette (one colour, a
+   pasted list, colours brought from another style) is laid over dark → light. */
+function imageStops(lch){
+  const R=S.ref, k=R.k;
+  if(S.mode!=='single'&&lch.length===k) return lch.map(c=>lch2hex(c.L,c.C,c.H));
+  let pal=S.mode==='single'
+    ? buildFamily(lch[0],{tones:k,range:0.10+S.depth*0.75,hueShift:S.hueShift})
+    : lch.slice();
+  pal=pal.sort((a,b)=>a.L-b.L).map(lch2lab);
+  const rank=R.src.map((c,i)=>[c[0],i]).sort((a,b)=>a[0]-b[0]), out=[];
+  rank.forEach(([,i],r)=>{
+    const u=k<2?0:r/(k-1)*(pal.length-1), j=Math.min(Math.floor(u),Math.max(0,pal.length-2)), f=pal.length<2?0:u-j;
+    const q=lab2lch(...pal[j].map((v,c)=>v+((pal[j+1]||pal[j])[c]-v)*f));
+    out[i]=lch2hex(q.L,q.C,q.H);
+  });
+  return out;
+}
+function imageParams(){
+  const R=S.ref, lab=new Array(24).fill(0);
+  STOPS.slice(0,8).forEach((s,i)=>lch2lab(s).forEach((v,c)=>lab[i*3+c]=+v.toFixed(4)));
+  const top=STOPS.reduce((a,b)=>b.L>a.L?b:a), t=lch2lab(top);
+  return {map:drawnMap(R,S.form),mw:R.mw,mh:R.mh,ar:R.ar,lab,hi:[Math.min(.985,t[0]+.07),t[1]*.55,t[2]*.55],
+    like:S.like,melt:S.melt,stretch:S.stretch,edge:S.edge,rim:S.rim,angle:S.direction,
+    grain:S.grain*0.22,grainType:S.grainType,grainSize:S.grainSize,seed:(S.seed%1000)/10,speed:S.speed,loop:loopLen()};
+}
+/* ══════════════════════════════════════════════════════════════
+   THERMAL — what it is made of: the word or photo turned into a small
+   map the shape of the frame, and the colours in reading order.
+   ══════════════════════════════════════════════════════════════ */
+const SHAPES=['drops','field','word','photo'];
+const WORD_LONG=300, PHOTO_LONG=160, PHOTO_KEEP=320;
+function lightOf(w,h,draw){
+  const c=scratch(w,h), x=c.getContext('2d',{willReadFrequently:true});
+  x.fillStyle='#000'; x.fillRect(0,0,w,h); x.fillStyle=x.strokeStyle='#fff'; draw(x);
+  const d=x.getImageData(0,0,w,h).data, o=new Float32Array(w*h);
+  for(let i=0;i<o.length;i++) o[i]=(.2126*d[i*4]+.7152*d[i*4+1]+.0722*d[i*4+2])/255;
+  return o;
+}
+function drawWord(x,w,h,s){
+  if(!s.trim()) return;
+  const font=z=>x.font=`800 ${z}px Geist,"Helvetica Neue",Arial,sans-serif`;
+  x.textAlign='center'; x.textBaseline='middle'; x.lineJoin='round';
+  let z=h*.8; font(z); z=Math.min(z,z*w*.84/x.measureText(s).width); font(z);
+  /* centred on its ink, not its line height, so "sun" and "heat" both sit in the middle */
+  const b=x.measureText(s), y=h/2+(b.actualBoundingBoxAscent-b.actualBoundingBoxDescent)/2;
+  x.lineWidth=z*.045; x.fillText(s,w/2,y); x.strokeText(s,w/2,y);
+}
+/* three lit balls, to look at until there is a photo */
+function drawBalls(x,w,h){
+  const q=Math.min(w,h);
+  for(const [a,b,r] of [[-.13,-.07,.27],[.19,.08,.2],[-.03,.29,.15]]){
+    const X=w/2+a*q, Y=h/2+b*q, R=r*q, g=x.createRadialGradient(X-R*.35,Y-R*.4,R*.05,X,Y,R);
+    g.addColorStop(0,'#fff'); g.addColorStop(.45,'#999'); g.addColorStop(1,'#1c1c1c');
+    x.fillStyle=g; x.beginPath(); x.arc(X,Y,R,0,7); x.fill();
+  }
+}
+/* S.photo is a small JPEG, so it saves with the session; decoding it takes a
+   moment, and the picture redraws when it is ready */
+let photoPic={src:null,img:null};
+function photoImg(){
+  if(!S.photo) return null;
+  if(photoPic.src!==S.photo){
+    const src=S.photo, img=new Image(); photoPic={src,img:null};
+    img.onload=()=>{ if(photoPic.src===src){ photoPic.img=img; if(S.style==='thermal') recording?rebuildLight():build(); } };
+    img.src=src;
+  }
+  return photoPic.img;
+}
+let mapKey='', mapNow=null, fontN=0;
+function thermalShape(){
+  const word=S.shape==='word', img=word?null:photoImg(), long=word?WORD_LONG:PHOTO_LONG, ar=S.outW/S.outH;
+  const w=ar>=1?long:Math.max(8,Math.round(long*ar)), h=ar>=1?Math.max(8,Math.round(long/ar)):long;
+  const key=[S.shape,w,h,word?S.word+fontN:img?S.photo:''].join('|');
+  if(key===mapKey) return mapNow;
+  const v=lightOf(w,h,x=>{
+    if(word) return drawWord(x,w,h,S.word);
+    x.filter='blur(1px)';
+    if(!img) return drawBalls(x,w,h);
+    const k=Math.max(w/img.width,h/img.height); x.imageSmoothingQuality='high';
+    x.drawImage(img,(w-img.width*k)/2,(h-img.height*k)/2,img.width*k,img.height*k);
+  });
+  if(!word){                       /* a dull photo is stretched to the full range */
+    const s=Float32Array.from(v).sort(), lo=s[Math.floor(s.length*.01)], hi=s[Math.floor(s.length*.995)];
+    for(let i=0;i<v.length;i++) v[i]=clamp((v[i]-lo)/Math.max(hi-lo,.02));
+  }
+  const runs=[];
+  for(let i=0;i<v.length;){ const c=Math.round(v[i]*255); let n=1; while(n<255&&i+n<v.length&&Math.round(v[i+n]*255)===c) n++; runs.push(c,n); i+=n; }
+  mapKey=key;
+  return mapNow={map:b64(Uint8Array.from(runs)),mw:w,mh:h};
+}
+/* several colours are used exactly as given, in order. One colour becomes a full
+   run: near-black, up through it to pale, and back down so the loop closes */
+function thermalStops(lch){
+  if(S.mode!=='single') return lch.slice(0,THERMAL_MAX).map(c=>lch2hex(c.L,c.C,c.H));
+  const c=lch[0], hs=S.hueShift, tone=(L,k,d)=>lch2hex(L,Math.min(c.C*k,maxC(L,c.H+d)*.95),c.H+d);
+  return [tone(.12,.4,hs),tone(.30,.9,hs),tone(Math.max(.42,c.L*.78),1.1,hs*.6),lch2hex(c.L,c.C,c.H),
+    tone(.92,.6,-hs),tone(Math.min(.8,c.L+.1),1,-hs*.6),tone(.34,.9,hs*.7)];
+}
+function thermalParams(){
+  const lab=new Array(THERMAL_MAX*3).fill(0), n=Math.min(STOPS.length,THERMAL_MAX);
+  STOPS.slice(0,n).forEach((s,i)=>lch2lab(s).forEach((v,c)=>lab[i*3+c]=+v.toFixed(4)));
+  const top=lch2lab(STOPS.reduce((a,b)=>b.L>a.L?b:a)), shape=SHAPES.indexOf(S.shape);
+  return {shape,...(shape>1?thermalShape():{}),lab,count:n,hi:[Math.min(.97,top[0]+.05),top[1]*.8,top[2]*.8],
+    size:S.size,rings:S.rings,sweep:S.sweep,wobble:S.wobble,dots:S.dots,angle:S.direction,
+    grain:S.grain*0.22,grainType:S.grainType,grainSize:S.grainSize,seed:(S.seed%1000)/10,speed:S.speed,loop:loopLen()};
+}
 /* ══════════════════════════════════════════════════════════════
    THEME
    ══════════════════════════════════════════════════════════════ */
@@ -1122,6 +1918,20 @@ const SPECS={
     {k:'folds',    l:'Folds',                              min:.5,max:6,step:.01,f:v=>v.toFixed(2)},
     {k:'detail',   l:'Detail',                             min:1,max:6,step:.01,f:v=>v.toFixed(2)},
     {k:'sheen',    l:'Sheen',    hint:'shine on the folds', min:0,max:1,step:.01,f:pc}
+  ],
+  ctlImage:[
+    {k:'like',     l:'Likeness', hint:'how closely it follows the picture', min:0,max:1,step:.01,f:pc},
+    {k:'form',     l:'Detail',   hint:'masses to shapes', min:0,max:1,step:.01,f:pc},
+    {k:'melt',     l:'Melt',     hint:'pulls the shapes along the direction', min:0,max:1.5,step:.01,f:pc},
+    {k:'edge',     l:'Edges',    hint:'soft to cut',      min:0,max:1,step:.01,f:pc},
+    {k:'rim',      l:'Rim',      hint:'pale line around each shape', min:0,max:1,step:.01,f:pc}
+  ],
+  ctlTherm:[
+    {k:'size',   l:'Size',                                min:.4,max:2.5,step:.01,f:v=>v.toFixed(2)+'×'},
+    {k:'rings',  l:'Rings',  hint:'how often the colours repeat', min:.3,max:5,step:.01,f:v=>v.toFixed(2)},
+    {k:'sweep',  l:'Sweep',  hint:'a bright line climbing from edge to core', min:0,max:1,step:.01,f:pc},
+    {k:'wobble', l:'Wobble', hint:'unevenness in the heat', min:0,max:1,step:.01,f:pc},
+    {k:'dots',   l:'Dots',   hint:'fine halftone',        min:0,max:1,step:.01,f:pc}
   ],
   ctlHatch:[
     {k:'hatch',    l:'Hatch',    hint:'fine lines in soft patches', min:0,max:1,step:.01,f:pc}
@@ -1322,7 +2132,7 @@ function renderTiles(){
     wrap.querySelector('.kill').addEventListener('click',e=>{
       e.stopPropagation();
       if(S.colors.length<3) return;
-      S.colors.splice(i,1); openIdx=-1; renderTiles(); build();
+      dropSlot(i); S.colors.splice(i,1); openIdx=-1; renderTiles(); build();
     });
 
     /* pad → saturation × brightness */
@@ -1380,6 +2190,7 @@ function renderTiles(){
 addEventListener('keydown',e=>{ if(e.key==='Escape'&&openIdx>=0) setOpen(-1); });
 
 document.getElementById('addColor').addEventListener('click',()=>{
+  if(S.style==='image'&&S.ref.thumb) return addFromPicture();
   if(S.colors.length>=MAXP-1) return toast('That is plenty');
   const last=hex2lch(S.colors[S.colors.length-1])||{L:.6,C:.14,H:140};
   const H=(last.H+62)%360, L=clamp(last.L+(last.L>0.6?-0.16:0.14),0.15,0.9);
@@ -1388,6 +2199,8 @@ document.getElementById('addColor').addEventListener('click',()=>{
 });
 addEventListener('paste',e=>{
   if(e.target.matches('input,[contenteditable]')) return;
+  const pic=[...((e.clipboardData||{}).files||[])].find(isPicture);
+  if(pic){ e.preventDefault(); usePicture(pic); return; }
   const t=(e.clipboardData||window.clipboardData).getData('text')||'';
   const clip=readKeyClip(t);
   if(clip){ e.preventDefault(); KEYCLIP=clip; pasteKeys(); return; }
@@ -1409,7 +2222,12 @@ function syncMode(){
   document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.mode)));
   document.getElementById('addColor').classList.toggle('off',single);
   document.getElementById('ramp').classList.toggle('off',!single);
-  document.getElementById('modeHint').textContent = single
+  syncDepth();
+  document.getElementById('modeHint').textContent = S.style==='image'
+    ? (single?'One colour, painted light to dark over the study.':'Read from the picture. Change one and it repaints everywhere that colour sits.')
+    : S.style==='thermal'
+    ? (single?'One colour, from near-black up through it to pale, and back.':'Read from edge to core, in this order. Keep a dark one in the run: it makes the glowing seams.')
+    : single
     ? 'One colour becomes a run of tones in the same family — pale highlight through deep shadow.'
     : 'Your exact colours are kept. Depth adds light and shade without shifting the hues.';
 }
@@ -1417,19 +2235,31 @@ function syncMode(){
 const STYLE_HINT={
   soft:'Soft blends your colours into a still, smooth field.',
   flow:'Flow folds your colours into moving silk, dark to light.',
-  sky:'Sky lays your colours in soft drifting bands, first colour at the top.'
+  sky:'Sky lays your colours in soft drifting bands, first colour at the top.',
+  image:'',
+  thermal:'Thermal heats a shape from the inside, on black.'
 };
+/* the study's colours are already as deep as the picture, and thermal's are used
+   as given; Depth only has a job
+   there when one colour is spread into tones */
+function syncDepth(){ SLIDERS.depth.classList.toggle('off',S.style==='thermal'||S.style==='image'&&S.mode!=='single'); }
 function syncStyle(){
-  const flow=S.style!=='soft';
+  const flow=S.style!=='soft', image=S.style==='image', therm=S.style==='thermal';
+  if(image&&!S.ref) S.ref=madeStudy('Ember');
   document.querySelectorAll('#styleSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.style)));
   document.getElementById('styleHint').textContent=STYLE_HINT[S.style];
-  renderPresets();
-  ['ctlFlow','motionGrp','copyCode'].forEach(id=>document.getElementById(id).classList.toggle('off',!flow));
+  renderPresets(); renderPicture(); renderThermal();
+  ['motionGrp','copyCode'].forEach(id=>document.getElementById(id).classList.toggle('off',!flow));
+  document.getElementById('ctlFlow').classList.toggle('off',!flow||image||therm);
+  document.getElementById('ctlTherm').classList.toggle('off',!therm);
+  document.getElementById('ctlImage').classList.toggle('off',!image);
+  document.getElementById('ctlHatch').classList.toggle('off',image||therm);
   ['copyCss'].forEach(id=>document.getElementById(id).classList.toggle('off',flow));
   SLIDERS.softness.classList.toggle('off',flow);
   // Depth is shared: sits among the flow sliders (before Folds), or first in Look for soft
-  if(flow) SLIDERS.folds.parentNode.insertBefore(SLIDERS.depth,SLIDERS.folds); else SLIDERS.softness.parentNode.insertBefore(SLIDERS.depth,SLIDERS.softness);
-  syncVideoRow(); syncPlay();
+  if(flow&&!image&&!therm) SLIDERS.folds.parentNode.insertBefore(SLIDERS.depth,SLIDERS.folds); else SLIDERS.softness.parentNode.insertBefore(SLIDERS.depth,SLIDERS.softness);
+  document.getElementById('dirHint').textContent=therm?'leans the heat':image?'the way it melts':'aims the light';
+  syncMode(); renderAspects(); syncVideoRow(); syncPlay();
 }
 document.getElementById('styleSeg').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b||b.dataset.v===S.style) return;
@@ -1457,11 +2287,13 @@ function renderPresets(){
 presetRow.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
   const p=PRESETS[S.style][b.dataset.p];
+  if(S.style==='image') return useMade(b.dataset.p);
   S.mode='multi'; S.colors=p.c.slice(); openIdx=-1;
-  if(S.style==='soft'){
+  if(S.style==='thermal'){ S.rings=p.rings; S.sweep=p.sweep; }      /* the shape and the rest stay yours */
+  else if(S.style==='soft'){
     ['depth','softness','grain','scatter','bloom','warp','direction'].forEach(k=>S[k]=p[k]);
   }else{
-    S.depth=.2;
+    S.depth=.2; S.full=1;
     ['scale','fwarp','stretch','detail','speed','contrast','sheen','folds','hatch','hatchGap','hatchAngle'].forEach(k=>S[k]=p[k]);
     S.direction=(p.angle+360)%360;
     /* the study's grain was uniform ±g/2; the studio's is a bell of the same spread */
@@ -1473,6 +2305,167 @@ presetRow.addEventListener('click',e=>{
   build();
 });
 
+
+/* ── the picture: choose, drop or paste it, then drag over the thumbnail to
+   say which part matters. Loading one is instant and comes with Undo. ── */
+const picBox=document.getElementById('picBox'), pic=document.getElementById('pic'), picImg=document.getElementById('picImg'),
+      picFrame=document.getElementById('picFrame'), picFile=document.getElementById('picFile'), dropVeil=document.getElementById('dropVeil');
+const isPicture=f=>f&&/^image\//.test(f.type);
+/* the picture at full size, kept only while the page is open; a session holds
+   the thumbnail, which is enough to study another part of it */
+let fullPic={thumb:null,src:null};
+function renderPicture(){
+  const on=S.style==='image', R=S.ref;
+  picBox.classList.toggle('off',!on); if(!on){ presetRow.classList.remove('off'); return; }
+  const has=!!(R&&R.thumb);
+  document.getElementById('picDrop').classList.toggle('off',has);
+  pic.classList.toggle('off',!has);
+  presetRow.classList.toggle('off',has);
+  if(has){ if(picImg.getAttribute('src')!==R.thumb) picImg.src=R.thumb; paintFrame(R.crop); }
+  document.getElementById('styleHint').textContent=has?R.note:'Image studies a picture and paints its own version: its colours, where they sit, how they move. The picture stays on this computer.';
+}
+function paintFrame(c){
+  Object.assign(picFrame.style,{left:c.x*100+'%',top:c.y*100+'%',width:c.w*100+'%',height:c.h*100+'%'});
+  picFrame.classList.toggle('all',c.w>.995&&c.h>.995);
+}
+/* one plain line on what the study saw */
+function noteOf(k,r){
+  const run=r.co<0.12?'no single direction':Math.abs(r.dir)<25?'upright shapes':Math.abs(r.dir)>65?'level shapes':'slanted shapes';
+  const e=S.edge<.35?'soft edges':S.edge<.6?'clear edges':'sharp edges';
+  const g=S.grain<.12?'little grain':S.grain<.4?'some grain':'heavy grain';
+  return `${k} colours, ${run}, ${e}, ${g}.`;
+}
+function takeStudy(st,thumb){
+  S.ref={...st.ref,thumb,made:null};
+  Object.assign(S,st.look);
+  S.mode='multi'; S.colors=st.colors; openIdx=-1;
+  S.ref.note=noteOf(st.ref.k,st.read);
+  showStudy();
+}
+function showStudy(){
+  syncStyle(); renderTiles(); paintDial(); showSeed(); syncGrainSeg();
+  Object.values(SLIDERS).forEach(s=>s._paint());
+  build();
+}
+/* a new picture starts a new piece: old keys belong to the old colours */
+function toImage(){
+  if(S.style!=='image'){ S.bank[S.style]=pickLook(S); S.style='image'; Object.assign(S,S.bank.image); }
+  S.keys=[]; sel.clear();
+}
+async function usePicture(file){
+  if(recording) return;
+  if(S.style==='thermal') return usePhoto(file);
+  let bmp;
+  try{ bmp=await createImageBitmap(file); }
+  catch(e){ return toast('This browser cannot open that picture'); }
+  const back=structuredClone(S), k=Math.min(1,360/Math.max(bmp.width,bmp.height));
+  const t=scratch(Math.max(1,Math.round(bmp.width*k)),Math.max(1,Math.round(bmp.height*k))), x=t.getContext('2d');
+  x.fillStyle='#fff'; x.fillRect(0,0,t.width,t.height); x.imageSmoothingQuality='high'; x.drawImage(bmp,0,0,t.width,t.height);
+  const thumb=t.toDataURL('image/jpeg',.82);
+  fullPic={thumb,src:bmp};
+  toImage(); takeStudy(studyPicture(bmp,findFrame(bmp),bmp),thumb); renderTrack();
+  toast('Picture studied · <u>Undo</u>',()=>applyState(back));
+}
+function useMade(name){
+  S.ref=madeStudy(name); S.mode='multi'; S.colors=PRESETS.image[name].c.slice(); openIdx=-1;
+  Object.assign(S,STYLE_LOOK.image); S.grainType=0;
+  ['like','form','melt','edge','rim'].forEach(k=>S[k]=DEFAULTS[k]);
+  showStudy();
+}
+const isFull=()=>fullPic.src&&fullPic.thumb===S.ref.thumb;
+function restudy(crop){
+  const back=structuredClone(S);
+  takeStudy(studyPicture(isFull()?fullPic.src:picImg,crop,isFull()?fullPic.src:null),S.ref.thumb);
+  toast('New part studied · <u>Undo</u>',()=>applyState(back));
+}
+/* the next colour is the one the picture has and the palette misses most */
+function addFromPicture(){
+  const R=S.ref;
+  if(R.k>=KMAX||S.colors.length!==R.k) return toast('That is plenty');
+  const P=labOf(isFull()?fullPic.src:picImg,R.crop,176), c=findColours(P,R.src), src=[...R.src,c.map(v=>+v.toFixed(4))];
+  const q=lab2lch(...c), hex=lch2hex(q.L,q.C,q.H).hex;
+  S.ref={...R,...mapColours(P,src),k:src.length,src};
+  S.colors.push(hex); S.keys.forEach(k=>k.v.colors.push(hex));
+  renderTiles(); build();
+}
+/* removing a colour gives its ground to the neighbours */
+function dropSlot(i){
+  const R=S.ref; if(S.style!=='image'||!R||R.k!==S.colors.length) return;
+  const b=unb64(R.map);
+  for(let t=0;t<b.length;t+=8){
+    let left=0; for(let c=0;c<R.k;c++) if(c!==i) left+=b[t+c];
+    for(let c=i;c<7;c++) b[t+c]=b[t+c+1]; b[t+7]=0;
+    if(left<1) b[t+Math.min(i,R.k-2)]=255;
+    else for(let c=0;c<R.k-1;c++) b[t+c]=Math.min(255,Math.round(b[t+c]*255/left));
+  }
+  S.ref={...R,map:b64(b),k:R.k-1,src:R.src.filter((_,j)=>j!==i)};
+  S.keys.forEach(k=>{ if(k.v.colors.length===R.k) k.v.colors.splice(i,1); });
+}
+
+document.getElementById('picDrop').addEventListener('click',()=>picFile.click());
+document.getElementById('picNew').addEventListener('click',()=>picFile.click());
+picFile.addEventListener('change',()=>{ const f=picFile.files[0]; picFile.value=''; if(f) usePicture(f); });
+
+/* drag a new frame; a tap changes nothing, a double-click takes the whole */
+let fdrag=null;
+const picAt=e=>{ const r=picImg.getBoundingClientRect(); return [clamp((e.clientX-r.left)/r.width),clamp((e.clientY-r.top)/r.height)]; };
+pic.addEventListener('pointerdown',e=>{
+  if(e.target.closest('button')) return;
+  e.preventDefault(); try{ pic.setPointerCapture(e.pointerId); }catch(x){}
+  fdrag={a:picAt(e),c:null};
+});
+pic.addEventListener('pointermove',e=>{
+  if(!fdrag) return;
+  const [x,y]=picAt(e), [u,v]=fdrag.a, c={x:Math.min(x,u),y:Math.min(y,v),w:Math.abs(x-u),h:Math.abs(y-v)};
+  if(c.w<.06||c.h<.06){ if(fdrag.c){ fdrag.c=null; paintFrame(S.ref.crop); } return; }
+  fdrag.c=c; paintFrame(c);
+});
+const endFrame=e=>{ const f=fdrag; fdrag=null; if(!f) return; if(f.c&&e.type==='pointerup') restudy(f.c); else paintFrame(S.ref.crop); };
+pic.addEventListener('pointerup',endFrame);
+pic.addEventListener('pointercancel',endFrame);
+pic.addEventListener('dblclick',e=>{ if(!e.target.closest('button')) restudy({x:0,y:0,w:1,h:1}); });
+
+/* drop anywhere on the page, from any style; in Thermal it becomes the photo */
+let dragDepth=0;
+const hasFile=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
+const veil=on=>{ if(!on) dragDepth=0; dropVeil.classList.toggle('on',on); };
+addEventListener('dragenter',e=>{ if(hasFile(e)){ e.preventDefault(); dragDepth++; veil(true); } });
+addEventListener('dragover',e=>{ if(hasFile(e)) e.preventDefault(); });
+addEventListener('dragleave',e=>{ if(hasFile(e)&&--dragDepth<=0) veil(false); });
+addEventListener('drop',e=>{
+  if(!hasFile(e)) return;
+  e.preventDefault(); veil(false);
+  const f=[...e.dataTransfer.files].find(isPicture);
+  f?usePicture(f):toast('That is not a picture');
+});
+/* ── thermal: which shape, the word, the photo ── */
+const thermBox=document.getElementById('thermBox'), shapeSeg=document.getElementById('shapeSeg'),
+      wordIn=document.getElementById('wordIn'), photoBtn=document.getElementById('photoBtn'), photoFile=document.getElementById('photoFile');
+function renderThermal(){
+  const on=S.style==='thermal'; thermBox.classList.toggle('off',!on); if(!on) return;
+  shapeSeg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.shape)));
+  wordIn.classList.toggle('off',S.shape!=='word'); photoBtn.classList.toggle('off',S.shape!=='photo');
+  if(document.activeElement!==wordIn) wordIn.value=S.word;
+  photoBtn.textContent=S.photo?'Replace photo':'Drop, paste or choose a photo';
+}
+shapeSeg.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; S.shape=b.dataset.v; renderThermal(); build(); });
+let wordT=0;                                  /* a word takes a tenth of a second to inflate, so wait for a pause */
+wordIn.addEventListener('input',()=>{ S.word=wordIn.value; clearTimeout(wordT); wordT=setTimeout(build,120); });
+wordIn.addEventListener('keydown',e=>{ if(e.key==='Enter') wordIn.blur(); });
+photoBtn.addEventListener('click',()=>photoFile.click());
+photoFile.addEventListener('change',()=>{ const f=photoFile.files[0]; photoFile.value=''; if(f) usePhoto(f); });
+async function usePhoto(file){
+  if(recording) return;
+  let bmp; try{ bmp=await createImageBitmap(file); }catch(e){ return toast('This browser cannot open that picture'); }
+  const back=structuredClone(S), k=Math.min(1,PHOTO_KEEP/Math.max(bmp.width,bmp.height));
+  const c=scratch(Math.max(1,Math.round(bmp.width*k)),Math.max(1,Math.round(bmp.height*k))), x=c.getContext('2d');
+  x.fillStyle='#000'; x.fillRect(0,0,c.width,c.height); x.imageSmoothingQuality='high'; x.drawImage(bmp,0,0,c.width,c.height);
+  S.photo=c.toDataURL('image/jpeg',.85); S.shape='photo';
+  renderThermal(); build();
+  toast('Photo heated · <u>Undo</u>',()=>applyState(back));
+}
+/* the word is set in Geist; if that arrives after the first drawing, draw again */
+if(document.fonts&&document.fonts.load) document.fonts.load('800 100px Geist').then(f=>{ if(f.length){ fontN++; if(S.style==='thermal'&&S.shape==='word') build(); } },()=>{});
 /* ── motion ── */
 const ICON_PAUSE=`<svg viewBox="0 0 16 16" fill="currentColor"><rect x="4" y="3" width="2.6" height="10" rx="1"/><rect x="9.4" y="3" width="2.6" height="10" rx="1"/></svg>`;
 const ICON_PLAY=`<svg viewBox="0 0 16 16" fill="currentColor"><path d="M5 3.2v9.6c0 .5.5.8.9.5l7.2-4.8c.4-.3.4-.8 0-1L5.9 2.7c-.4-.3-.9 0-.9.5z"/></svg>`;
@@ -1539,10 +2532,13 @@ function currentRatio(){
   const a=S.outW/S.outH;
   return RATIOS.find(r=>Math.abs(r.v-a)<0.006) || null;
 }
+/* with a picture in hand its own shape joins the row */
+const picRatio=()=>S.style==='image'&&S.ref&&S.ref.thumb?S.ref.ar:0;
 function renderAspects(){
-  const active=currentRatio();
+  const pr=picRatio(), isPic=pr&&Math.abs(S.outW/S.outH-pr)<0.006, active=isPic?{l:'Picture'}:currentRatio();
   aspectSeg.innerHTML=RATIOS.map(r=>
     `<button data-v="${r.v}" aria-pressed="${active&&active.l===r.l}">${r.l}</button>`).join('')
+    + (pr?`<button data-v="${pr}" aria-pressed="${!!isPic}" title="The shape of the picture">Picture</button>`:'')
     + (active?'':`<button data-custom="1" aria-pressed="true">Custom</button>`);
 }
 aspectSeg.addEventListener('click',e=>{
@@ -1600,7 +2596,8 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const snap=(v,step)=>Math.round(Math.round(v/step)*step*1e6)/1e6;
 document.getElementById('shuffle').addEventListener('click',()=>{
   S.seed=Math.floor(Math.random()*9999);
-  S.direction=Math.round(rand(0,360))%360;
+  /* a study's direction was read off the picture, so it stays */
+  if(S.style!=='image') S.direction=Math.round(rand(0,360))%360;
   if(S.style!=='soft'){ showSeed(); paintDial(); build(); return; }
   /* mid-range rolls only — the extremes of these three are for hand-tuning,
      not for a button you press twenty times in a row */
@@ -1639,6 +2636,8 @@ const engine=()=>({direction:S.direction,seed:S.seed,scatter:S.scatter,bloom:S.b
 function currentStops(){
   const lch=S.colors.map(hex2lch).filter(Boolean);
   if(!lch.length) return [lch2hex(0.6,0.14,140)];
+  if(S.style==='image') return imageStops(lch);
+  if(S.style==='thermal') return thermalStops(lch);
   return S.mode==='single'
     ? buildFamily(lch[0],{tones:S.tones,range:0.10+S.depth*0.55,hueShift:S.hueShift})
     : buildPalette(lch.slice(0,MAXP-1),{depth:S.depth});
@@ -1647,7 +2646,11 @@ function currentStops(){
    resampled to seven in Oklab, with a highlight lifted off the lightest.
    Sky keeps the colours in the order given — first at the top */
 let FP=null;
+/* with Loop on, the drift closes over the length of the clip */
+const loopLen=()=>S.loop?flowTimeAt(S.dur):0;
 function flowParams(){
+  if(S.style==='image') return imageParams();
+  if(S.style==='thermal') return thermalParams();
   const sky=S.style==='sky';
   const labs=STOPS.map(s=>[s.L,s.C*Math.cos(s.H*D),s.C*Math.sin(s.H*D)]);
   if(!sky) labs.sort((a,b)=>a[0]-b[0]);
@@ -1660,11 +2663,13 @@ function flowParams(){
   }
   const top=sky?labs.reduce((a,b)=>b[0]>a[0]?b:a):labs[m-1];
   const hi=toRgb([Math.min(0.985,top[0]+0.12),top[1]*0.6,top[2]*0.6]);
-  return {c,hi,band:sky?1:0,scale:S.scale,warp:S.fwarp,stretch:S.stretch,angle:S.direction,detail:S.detail,
+  return {c,hi,band:sky?1:0,full:S.full,scale:S.scale,warp:S.fwarp,stretch:S.stretch,angle:S.direction,detail:S.detail,
     contrast:S.contrast,sheen:S.sheen,folds:S.folds,hatch:S.hatch,hatchGap:S.hatchGap,hatchAngle:S.hatchAngle,
-    grain:S.grain*0.22,grainType:S.grainType,grainSize:S.grainSize,seed:(S.seed%1000)/10,speed:S.speed};
+    grain:S.grain*0.22,grainType:S.grainType,grainSize:S.grainSize,seed:(S.seed%1000)/10,speed:S.speed,loop:loopLen()};
 }
 function render(w,h){
+  if(S.style==='thermal'){ thermalDraw(gl,THERM,w,h,FP,ftime,S.outH/Math.max(h,1),grainTick()); return; }
+  if(S.style==='image'){ imageDraw(gl,IMG,w,h,FP,ftime,S.outH/Math.max(h,1),grainTick()); return; }
   if(S.style!=='soft'){ flowDraw(gl,FLOW,w,h,FP,ftime,S.outH/Math.max(h,1),grainTick()); return; }
   gl.useProgram(U.prog);
   gl.viewport(0,0,w,h);
@@ -1826,34 +2831,42 @@ document.getElementById('copyCss').addEventListener('click',()=>{
   navigator.clipboard.writeText(css).then(()=>toast('CSS copied — approximate, no grain'),()=>toast('Copy blocked'));
 });
 /* a live snippet: one div, one canvas, one script. It draws with the same
-   three functions the studio uses, sizes itself to its box, pauses off-screen
+   functions the studio uses, sizes itself to its box, pauses off-screen
    and holds a still frame for anyone who asks for reduced motion. */
 function embedCode(){
-  const P={...FP}, fallback=`linear-gradient(${S.direction}deg,${[0,1,2,3,4,5,6].map(i=>rgb2hex(P.c.slice(i*3,i*3+3))).join(',')})`;
+  const image=S.style==='image', therm=S.style==='thermal', P={...FP,loop:0};   /* a live page never has to repeat */
+  const cols=image||therm?STOPS.map(s=>s.hex):[0,1,2,3,4,5,6].map(i=>rgb2hex(P.c.slice(i*3,i*3+3)));
+  const fallback=therm?'#050407':`linear-gradient(${S.direction}deg,${cols.join(',')})`;
+  const [prog,draw]=therm?['thermalProgram','thermalDraw']:image?['imageProgram','imageDraw']:['flowProgram','flowDraw'];
   const js=`(function(){
 var box=document.currentScript.parentNode,cv=box.querySelector('canvas');
 var g=cv.getContext('webgl',{antialias:false,alpha:false});
 if(!g){box.style.background=${JSON.stringify(fallback)};return;}
 var P=${JSON.stringify(P)};
 var VS=${JSON.stringify(VS)};
-var FS=${JSON.stringify(FLOW_FS)};
-${flowProgram.toString()}
+var FS=${JSON.stringify(therm?THERMAL_FS:image?IMAGE_FS:FLOW_FS)};
+${therm?[thermalProgram,thermalMap,thermalDraw].join('\n'):image?[imageProgram,imageMap,imageDraw].join('\n'):[flowProgram,flowDraw].join('\n')}
 ${flowQuad.toString()}
-${flowDraw.toString()}
-var F=flowProgram(g,VS,FS);flowQuad(g);
+var F=${prog}(g,VS,FS);flowQuad(g);
 var t=${ftime.toFixed(3)},clock=0,last=0,raf=0,seen=true,d=1;
 var still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function size(){var r=box.getBoundingClientRect();d=Math.min(window.devicePixelRatio||1,2);
+${therm?`/* the pointer warms whatever it passes over, and the heat fades when it leaves */
+var touch=[0,0,0],to=[0,0],over=0;
+function warm(dt){var a=1-Math.exp(-dt*9),b=1-Math.exp(-dt*4);touch[0]+=(to[0]-touch[0])*a;touch[1]+=(to[1]-touch[1])*a;touch[2]+=(over-touch[2])*b;}
+box.addEventListener('pointermove',function(e){var r=box.getBoundingClientRect(),m=Math.min(r.width,r.height);
+  to=[(e.clientX-r.left-r.width/2)/m,(r.height/2-e.clientY+r.top)/m];if(touch[2]<.02){touch[0]=to[0];touch[1]=to[1];}over=1;});
+['pointerleave','pointercancel'].forEach(function(n){box.addEventListener(n,function(){over=0;});});
+`:''}function size(){var r=box.getBoundingClientRect();d=Math.min(window.devicePixelRatio||1,2);
   cv.width=Math.max(2,Math.round(r.width*d));cv.height=Math.max(2,Math.round(r.height*d));}
-function draw(){flowDraw(g,F,cv.width,cv.height,P,t,1/d,Math.floor(clock*24));}
+function draw(){${draw}(g,F,cv.width,cv.height,P,t,1/d,Math.floor(clock*24)${therm?',touch':''});}
 function loop(now){raf=0;if(!seen||still||document.hidden)return;var dt=Math.min(.05,(now-last)/1000);last=now;
-  t+=dt*P.speed;clock+=dt;draw();raf=requestAnimationFrame(loop);}
+  t+=dt*P.speed;clock+=dt;${therm?'warm(dt);':''}draw();raf=requestAnimationFrame(loop);}
 function go(){if(!raf&&seen&&!still&&!document.hidden){last=performance.now();raf=requestAnimationFrame(loop);}}
 new ResizeObserver(function(){size();draw();}).observe(box);
 new IntersectionObserver(function(e){seen=e[0].isIntersecting;go();}).observe(box);
 document.addEventListener('visibilitychange',go);
 })();`;
-  return `<!-- Gradient Studio · ${S.style==='sky'?'Sky':'Flow'} texture (live WebGL, pauses off-screen) -->
+  return `<!-- Gradient Studio · ${STYLE_NAME[S.style]} texture (live WebGL, pauses off-screen) -->
 <div style="position:relative;width:100%;aspect-ratio:${S.outW} / ${S.outH};border-radius:${S.radius}px;overflow:hidden;background:${fallback}">
 <canvas aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;display:block"></canvas>
 <script>${js}<\/script>
@@ -1869,8 +2882,9 @@ document.getElementById('copyCode').addEventListener('click',()=>{
    short way round. Choices (seed, grain type, colour count) hold.
    ══════════════════════════════════════════════════════════════ */
 const TWEEN_NUM=['depth','softness','grain','grainSize','scatter','warp','bloom','vivid','hueShift',
-  'scale','fwarp','stretch','detail','speed','contrast','sheen','folds','hatch','hatchGap','hatchAngle'];
-const TWEEN_HOLD=['seed','grainType','mode','tones'];
+  'scale','fwarp','stretch','detail','speed','contrast','sheen','folds','hatch','hatchGap','hatchAngle',
+  'like','form','melt','edge','rim','size','rings','sweep','wobble','dots'];
+const TWEEN_HOLD=['shape','seed','grainType','mode','tones'];
 const FPS=30, qt=t=>Math.round(t*FPS)/FPS, DURMAX=60;
 let tlOpen=false, head=0, applying=false, recording=false, KEYCLIP=null;
 const sel=new Set();
@@ -1880,7 +2894,8 @@ const tl=document.getElementById('tl'), tlPlay=document.getElementById('tlPlay')
       tlNow=document.getElementById('tlNow'), tlDur=document.getElementById('tlDur'),
       tlLoop=document.getElementById('tlLoop'), tlLoopZ=document.getElementById('tlLoopZ'),
       tlTicks=document.getElementById('tlTicks'), tlEmpty=document.getElementById('tlEmpty'),
-      toggleTl=document.getElementById('toggleTl'), lenIn=document.getElementById('lenIn');
+      toggleTl=document.getElementById('toggleTl'), lenIn=document.getElementById('lenIn'),
+      loopIn=document.getElementById('loopIn');
 const uid=()=>Math.random().toString(36).slice(2,10);
 const keyVals=()=>{
   const v={direction:S.direction,colors:S.colors.slice()};
@@ -1992,7 +3007,7 @@ function renderTrack(){
   if(lz){ tlLoopZ.style.left=(last.t/d*100)+'%'; tlLoopZ.style.width=((d-last.t)/d*100)+'%'; }
   tlEmpty.classList.toggle('off',S.keys.length>0);
   [tlDur,lenIn].forEach(x=>{ if(document.activeElement!==x) x.value=+d.toFixed(2); });
-  tlLoop.checked=S.loop;
+  tlLoop.checked=loopIn.checked=S.loop;
   document.querySelectorAll('#tlEase button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.ease)));
   document.getElementById('tlCopy').classList.toggle('off',!sel.size);
   document.getElementById('tlDel').classList.toggle('off',!sel.size);
@@ -2013,7 +3028,8 @@ function setTl(on){
 toggleTl.addEventListener('click',()=>setTl(!tlOpen));
 tlPlay.addEventListener('click',togglePlay);
 document.getElementById('tlKey').addEventListener('click',lockKey);
-tlLoop.addEventListener('change',()=>{ S.loop=tlLoop.checked; renderTrack(); seek(head); });
+/* one setting, two places: beside the keys, and beside the video length */
+[tlLoop,loopIn].forEach(x=>x.addEventListener('change',()=>{ S.loop=x.checked; renderTrack(); tlOpen||S.keys.length?seek(head):build(); syncVideoRow(); }));
 document.getElementById('tlEase').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
   S.ease=b.dataset.v; renderTrack(); seek(head);
@@ -2147,7 +3163,16 @@ function sessionData(){
   return o;
 }
 const curSess=()=>SESS.find(s=>s.id===curId)||null;
-const STYLE_NAME={soft:'Soft',flow:'Flow',sky:'Sky'};
+const STYLE_NAME={soft:'Soft',flow:'Flow',sky:'Sky',image:'Image',thermal:'Thermal'};
+/* a session saved before a setting existed gets today's default for it, in
+   its keys and in each style's stored look as well */
+function hydrate(data){
+  const o={...structuredClone(DEFAULTS),...structuredClone(data)}, base=structuredClone(DEFAULTS);
+  if(data.full===undefined&&data.style==='flow') o.full=0;   /* its colours were chosen against the narrower range */
+  o.keys.forEach(k=>TWEEN_NUM.concat(TWEEN_HOLD).forEach(n=>{ if(k.v[n]===undefined) k.v[n]=base[n]; }));
+  Object.keys(base.bank).forEach(st=>o.bank[st]={...base.bank[st],...(o.bank[st]||{})});
+  return o;
+}
 function freshName(base){
   const names=new Set(SESS.map(s=>s.name));
   if(!names.has(base)) return base;
@@ -2211,11 +3236,12 @@ sessName.addEventListener('keydown',e=>{ if(e.key==='Enter'){ sessName.blur(); s
 function loadSession(id){
   const s=SESS.find(x=>x.id===id); if(!s||recording) return;
   const back={S:structuredClone(S),curId,curJSON,name:sessName.value,head};
-  const next={...structuredClone(DEFAULTS),...structuredClone(s.data),zoom:S.zoom};
+  const next={...hydrate(s.data),zoom:S.zoom};
   if(playing&&tlOpen){ playing=false; syncPlay(); }
   curId=id; curJSON=canon(s.data); sessName.value=s.name; head=0;
   applyState(next);
   if(next.keys.length) setTl(true);
+  curJSON=canon(sessionData());        /* compared as loaded, so an older session doesn't open looking edited */
   renderSessions();
   toast(`Loaded “${esc(s.name)}” · <u>Undo</u>`,()=>{
     curId=back.curId; curJSON=back.curJSON; sessName.value=back.name; head=back.head;
@@ -2251,8 +3277,9 @@ function syncVideoRow(){
   const on=S.style!=='soft'||S.keys.length>0;
   document.getElementById('videoRow').classList.toggle('off',!on);
   videoHint.textContent=S.keys.length
-    ? `Records the timeline — ${S.keys.length} key${S.keys.length>1?'s':''}${S.loop?', looped':''}. MP4, or WebM where MP4 isn't available.`
-    : 'Copy code gives a live, moving version for any website. Video saves the motion as MP4, or WebM where MP4 isn\'t available. Open Animate to keyframe it.';
+    ? `Records the timeline — ${S.keys.length} key${S.keys.length>1?'s':''}${S.loop?', ending where it starts':''}. MP4, or WebM where MP4 isn't available.`
+    : S.loop?'The motion ends exactly where it starts, so the video repeats without a jump. MP4, or WebM where MP4 isn\'t available.'
+    : `Copy code gives a live, moving version for any website${S.style==='thermal'?', which warms under the cursor':''}. Video saves the motion as MP4, or WebM where MP4 isn't available. Open Animate to keyframe it.`;
 }
 dlVideo.addEventListener('click',async()=>{
   if(recording) return;
@@ -2281,15 +3308,18 @@ dlVideo.addEventListener('click',async()=>{
     if(track&&track.requestFrame) track.requestFrame();
   };
   const stream=cv.captureStream(0), track=stream.getVideoTracks()[0];
-  at(0);
   const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:24e6});
   const chunks=[]; rec.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
-  const stopped=new Promise(r=>rec.onstop=r), started=new Promise(r=>rec.onstart=r);
-  rec.start(); await Promise.race([started,new Promise(r=>setTimeout(r,400))]);
+  const stopped=new Promise(r=>rec.onstop=r);
+  /* the clock starts with the recorder: waiting for its start event held the
+     first frame for a fifth of a second, a visible hitch each time a loop came round */
+  rec.start();
   await new Promise(done=>{
-    const start=performance.now();
+    const start=performance.now(); at(0);
     const step=now=>{
       const el=(now-start)/1000;
+      /* a loop's last frame is its first one, so it is left out */
+      if(S.loop&&el>=dur-.5/FPS) return done();
       at(Math.min(el,dur));
       dlVideo.textContent=`Recording… ${Math.max(1,Math.ceil(dur-el))}s`;
       if(el>=dur+2/FPS) return done();
@@ -2297,11 +3327,12 @@ dlVideo.addEventListener('click',async()=>{
     };
     requestAnimationFrame(step);
   });
+  await new Promise(r=>setTimeout(r,150));      /* stopping at once drops the frames still being encoded */
   rec.stop(); await stopped;
   stream.getTracks().forEach(t=>t.stop());
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob(chunks,{type:mime}));
-  a.download=`${S.style}-${STOPS[0].hex.slice(1).toLowerCase()}-${S.seed}-${w}x${h}-${+dur.toFixed(1)}s.${ext}`;
+  a.download=`${S.style}-${STOPS[0].hex.slice(1).toLowerCase()}-${S.seed}-${w}x${h}-${+dur.toFixed(1)}s${S.loop?'-loop':''}.${ext}`;
   a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),8000);
   cv.width=ow; cv.height=oh;
   recording=false; document.body.classList.remove('rec'); dlVideo.disabled=false; dlVideo.textContent='Download video';

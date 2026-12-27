@@ -8,7 +8,8 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 const snap=(v,step)=>Math.round(Math.round(v/step)*step*1e6)/1e6;
 document.getElementById('shuffle').addEventListener('click',()=>{
   S.seed=Math.floor(Math.random()*9999);
-  S.direction=Math.round(rand(0,360))%360;
+  /* a study's direction was read off the picture, so it stays */
+  if(S.style!=='image') S.direction=Math.round(rand(0,360))%360;
   if(S.style!=='soft'){ showSeed(); paintDial(); build(); return; }
   /* mid-range rolls only — the extremes of these three are for hand-tuning,
      not for a button you press twenty times in a row */

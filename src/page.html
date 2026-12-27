@@ -6,7 +6,7 @@
 <title>Gradient Studio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&family=Geist:wght@100..900&display=swap" rel="stylesheet">
 <style>
 @@ css/01-base.css
 @@ css/02-rail.css
@@ -17,6 +17,8 @@
 @@ css/07-zoom-pill.css
 @@ css/08-sessions.css
 @@ css/09-timeline.css
+@@ css/10-image.css
+@@ css/11-thermal.css
 </style>
 </head>
 <body>
@@ -53,6 +55,28 @@
           <button data-v="soft" aria-pressed="true">Soft</button>
           <button data-v="flow" aria-pressed="false">Flow</button>
           <button data-v="sky" aria-pressed="false">Sky</button>
+          <button data-v="image" aria-pressed="false">Image</button>
+          <button data-v="thermal" aria-pressed="false">Thermal</button>
+        </div>
+        <div class="off" id="thermBox">
+          <div class="seg" id="shapeSeg">
+            <button data-v="drops">Drops</button>
+            <button data-v="field">Field</button>
+            <button data-v="word">Word</button>
+            <button data-v="photo">Photo</button>
+          </div>
+          <input class="sessname off" id="wordIn" maxlength="16" spellcheck="false" placeholder="Type a word" aria-label="Word">
+          <button class="picdrop off" id="photoBtn"></button>
+          <input type="file" id="photoFile" accept="image/*" hidden aria-label="Choose a photo">
+        </div>
+        <div class="off" id="picBox">
+          <button class="picdrop" id="picDrop">Drop, paste or choose a picture</button>
+          <div class="pic off" id="pic" title="Drag to study one part — double-click for all of it">
+            <img id="picImg" alt="The picture being studied" draggable="false">
+            <div class="picframe" id="picFrame"></div>
+            <button class="picnew" id="picNew">Replace</button>
+          </div>
+          <input type="file" id="picFile" accept="image/*" hidden aria-label="Choose a picture">
         </div>
         <div class="seg mono presets" id="presetRow"></div>
         <div class="hint" id="styleHint"></div>
@@ -74,7 +98,7 @@
         <div class="grp-h">
           <span>Look</span>
           <div class="grp-r"><span class="seedval" id="seedVal" title="Seed"></span><button class="iconbtn" id="shuffle"
-            title="Shuffle — randomises the direction angle and the arrangement (seed; scatter, highlight, distortion in Soft). Your colours, depth, softness and grain are left alone. — R"
+            title="Shuffle — randomises the direction angle and the arrangement (seed; scatter, highlight, distortion in Soft). Image keeps its direction. Your colours, depth, softness and grain are left alone. — R"
             aria-label="Shuffle direction and arrangement">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
               <path d="M2 4h2.6l5.8 8H14"/><path d="M2 12h2.6l5.8-8H14"/>
@@ -86,12 +110,14 @@
           <div class="dial" id="dial" tabindex="0" role="slider" aria-label="Direction" aria-valuemin="0" aria-valuemax="359"><div class="ind"></div></div>
           <div class="dialmeta">
             <div class="ctl-top" style="margin-bottom:0">
-              <span class="ctl-lab">Direction <em>aims the light</em></span>
+              <span class="ctl-lab">Direction <em id="dirHint">aims the light</em></span>
               <span class="ctl-val" id="angleVal"></span>
             </div>
           </div>
         </div>
         <div id="ctlFlow"></div>
+        <div id="ctlImage"></div>
+        <div id="ctlTherm"></div>
         <div id="ctlLook"></div>
         <div class="seg mono" id="grainSeg" style="margin-top:9px">
           <button data-v="0" aria-pressed="true">Fine</button>
@@ -126,7 +152,8 @@
           <button class="btn mono" id="copyHex">Copy colours</button>
         </div>
         <div class="off" id="videoRow">
-          <label class="lenrow">Length <input class="numin" id="lenIn" inputmode="decimal" aria-label="Video length in seconds"><i>s</i></label>
+          <div class="lenrow"><label class="len">Length <input class="numin" id="lenIn" inputmode="decimal" aria-label="Video length in seconds"><i>s</i></label>
+            <label class="tl-loop" title="Ends exactly where it starts, so the video can repeat without a jump"><input type="checkbox" id="loopIn">Perfect loop</label></div>
           <button class="btn full" id="dlVideo" style="margin-top:6px">Download video</button>
           <div class="hint" id="videoHint"></div>
         </div>
@@ -136,6 +163,7 @@
   </aside>
 
   <main class="stage" id="stage">
+    <div class="dropveil" id="dropVeil"><span>Drop to study</span></div>
     <div class="canvaswrap" id="wrap">
      <div class="canvasinner">
       <div class="card" id="card">
@@ -211,13 +239,19 @@
 @@ js/03-layout.js
 @@ js/04-soft-shader.js
 @@ js/05-flow-shader.js
+@@ js/05b-image-shader.js
+@@ js/05c-thermal-shader.js
 @@ js/06-gl-context.js
 @@ js/07-state-presets.js
+@@ js/07b-image-study.js
+@@ js/07c-thermal-map.js
 @@ js/08-theme.js
 @@ js/09-sliders.js
 @@ js/10-dial.js
 @@ js/11-colour-tiles.js
 @@ js/12-mode-style-presets.js
+@@ js/12b-image-panel.js
+@@ js/12c-thermal-panel.js
 @@ js/13-playback.js
 @@ js/14-grain-type.js
 @@ js/15-format-size.js

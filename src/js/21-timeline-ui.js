@@ -67,7 +67,7 @@ function renderTrack(){
   if(lz){ tlLoopZ.style.left=(last.t/d*100)+'%'; tlLoopZ.style.width=((d-last.t)/d*100)+'%'; }
   tlEmpty.classList.toggle('off',S.keys.length>0);
   [tlDur,lenIn].forEach(x=>{ if(document.activeElement!==x) x.value=+d.toFixed(2); });
-  tlLoop.checked=S.loop;
+  tlLoop.checked=loopIn.checked=S.loop;
   document.querySelectorAll('#tlEase button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.ease)));
   document.getElementById('tlCopy').classList.toggle('off',!sel.size);
   document.getElementById('tlDel').classList.toggle('off',!sel.size);
@@ -88,7 +88,8 @@ function setTl(on){
 toggleTl.addEventListener('click',()=>setTl(!tlOpen));
 tlPlay.addEventListener('click',togglePlay);
 document.getElementById('tlKey').addEventListener('click',lockKey);
-tlLoop.addEventListener('change',()=>{ S.loop=tlLoop.checked; renderTrack(); seek(head); });
+/* one setting, two places: beside the keys, and beside the video length */
+[tlLoop,loopIn].forEach(x=>x.addEventListener('change',()=>{ S.loop=x.checked; renderTrack(); tlOpen||S.keys.length?seek(head):build(); syncVideoRow(); }));
 document.getElementById('tlEase').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
   S.ease=b.dataset.v; renderTrack(); seek(head);

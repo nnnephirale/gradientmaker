@@ -1,0 +1,52 @@
+#panel{position:fixed;z-index:30;right:14px;top:14px;bottom:14px;width:340px;background:var(--panel);border-radius:24px;box-shadow:0 0 0 1px var(--line),var(--shadow);display:flex;flex-direction:column;overflow:hidden;transition:transform .5s var(--ease),opacity .3s,visibility 0s}
+.shut #panel{transform:translateX(calc(100% + 24px));opacity:0;visibility:hidden;transition:transform .5s var(--ease),opacity .3s,visibility 0s .5s}
+#miniBox{height:min(34vh,300px);margin:12px 12px 0;border-radius:14px;background:var(--tile);display:grid;place-items:center;overflow:hidden;flex:none} #mini{display:block;border-radius:6px}
+[data-view=studio] #miniBox{display:none} [data-view=studio] .transport{padding-top:14px}
+.transport{display:flex;align-items:center;gap:8px;padding:8px 18px 8px 10px;flex:none;border-bottom:1px solid var(--line)}
+#scrub{position:relative;flex:1;height:26px;cursor:pointer;touch-action:none;--t:0;border-radius:8px}
+#scrub::before{content:"";position:absolute;left:0;right:0;top:11.5px;height:3px;border-radius:9px;background:linear-gradient(90deg,var(--ink-3) calc(100%*var(--t)),var(--btn) 0)}
+#scrub::after{content:"";position:absolute;top:8px;left:calc(100%*var(--t));width:10px;height:10px;margin-left:-5px;border-radius:99px;background:var(--ink)}
+#clock{min-width:74px;text-align:right}
+#controls{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable both-edges;scrollbar-width:thin;scrollbar-color:var(--btn) transparent}
+.foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px 14px;border-top:1px solid var(--line);flex:none}
+.grp{padding:12px 10px 16px;border-bottom:1px solid var(--line)} .grp:last-child{border:0}
+.grp-h{display:flex;align-items:center;gap:0;height:32px;margin-bottom:6px;padding-left:4px} .gt{flex:1;text-align:left;font-weight:500;font-size:15px} .grp-h .ic{width:30px;height:30px;color:var(--ink-3)}
+.gb{display:grid;grid-template-rows:1fr;transition:grid-template-rows .4s var(--ease)} .gb>.gi{overflow:hidden;min-height:0} .closed .gb{grid-template-rows:0fr} .closed{padding-bottom:6px} .closed .grp-h .ic{visibility:hidden} .closed .gt{color:var(--ink-3)} .closed .gi{visibility:hidden}
+.gt{display:flex;align-items:baseline;gap:10px;min-width:0} .gsum{font:300 11.5px var(--mono);letter-spacing:0;color:var(--ink-3);opacity:0;transition:opacity .2s;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .closed .gsum{opacity:1}
+.gi>*+*{margin-top:7px} .gi.two{display:grid;grid-template-columns:1fr 1fr;gap:8px} .gi.two>*{margin:0}
+.lbl{font-size:12.5px;color:var(--ink-3);padding:2px 4px 6px}
+.ctl{position:relative;height:36px;border-radius:12px;overflow:hidden;background:var(--chip);cursor:ew-resize;touch-action:none}
+.ctl:focus-visible{outline-offset:-2px}
+.ctl .fill{position:absolute;left:0;top:0;height:100%;background:var(--fill);transition:background .15s}
+.ctl .tick{position:absolute;top:50%;width:2px;height:13px;border-radius:2px;background:var(--ink-2);transform:translate(-50%,-50%)}
+.ctl .lab{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 13px;pointer-events:none;gap:8px} .ctl-lab{font-size:13.5px;transition:padding .22s var(--ease)}
+.ctl-val{font:300 12px var(--mono);letter-spacing:0;color:var(--ink-2)}
+.typed{position:absolute;inset:0;background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--ink-3);border-radius:12px;padding:0 13px;text-align:right;font:300 13px var(--mono);cursor:text;outline:none;user-select:text;-webkit-user-select:text}
+/* the socket in a slider: plug a signal in, or pull it out */
+.drive{position:absolute;left:0;top:0;width:28px;height:36px;display:grid;place-items:center;opacity:0;transition:opacity .16s} .drive::after{content:"";width:9px;height:9px;border-radius:99px;box-shadow:inset 0 0 0 1.6px var(--signal);transition:background .16s,transform .2s var(--ease)}
+.drive.on,.drive:focus-visible{opacity:1} .drive.on::after{background:var(--signal)} .driven .ctl-lab,.ctl:focus-within .ctl-lab{padding-left:15px}
+@media (hover:hover){ .ctl:hover .fill{background:var(--fill-hi)} .ctl:hover .drive{opacity:1} .ctl:hover .ctl-lab{padding-left:15px} .drive:hover::after{transform:scale(1.3)} }
+.sig-out .ctl[data-k] .drive{opacity:1} .sig-out .ctl[data-k] .ctl-lab{padding-left:15px} .ctl.aim{box-shadow:inset 0 0 0 1.6px var(--signal)} .ctl.aim .drive::after{background:var(--signal)}
+@media (hover:none){ .drive{opacity:1} .ctl-lab{padding-left:15px} }
+.driven .now{position:absolute;bottom:0;width:14px;height:3px;border-radius:3px;margin-left:-7px;background:var(--signal)}
+.seg{height:36px;grid-auto-flow:column;grid-auto-columns:1fr} .seg button{font-size:13px;padding:0 2px;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:4px} .chip{height:32px;padding:0 12px;border-radius:999px;background:var(--chip);font-size:13px;font-weight:500;color:var(--ink-2);display:inline-flex;align-items:center;gap:7px;transition:background .16s,color .16s,transform .16s var(--ease)}
+.chips:not(.plain) .chip::before{content:"";width:16px;height:16px;margin-left:-4px;border-radius:99px;background:var(--g)} .chip[aria-pressed=true]{background:var(--btn-hi);color:var(--ink)} @media (hover:hover){.chip:hover{background:var(--chip-hi);color:var(--ink)}}
+.sw{position:relative;width:30px;height:30px;border-radius:99px;background:var(--c);box-shadow:inset 0 0 0 1px var(--line-2);cursor:pointer;flex:none} .swb{position:absolute;inset:0;border-radius:inherit} .swb:focus-visible,.swb[aria-expanded=true]{outline:2px solid var(--ink-3);outline-offset:2px}
+.pal{display:flex;flex-wrap:wrap;gap:7px;padding:0 4px 5px} .rm{position:absolute;right:-5px;top:-5px;width:16px;height:16px;line-height:14px;border-radius:99px;background:var(--ink);color:var(--panel);font-size:12px;opacity:0;transition:opacity .15s} .sw:hover .rm,.rm:focus-visible{opacity:1} @media (hover:none){.rm{opacity:1}}
+.plus{width:30px;height:30px;border-radius:99px;background:var(--chip);color:var(--ink-2)} .rev{font-size:12px}
+/* Recolour: the picture in each set of colours, then a bar from its darkest parts to its lightest */
+.sets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 4px 8px} .sets button{border-radius:11px;padding:3px;transition:box-shadow .16s,transform .16s var(--ease)} .sets canvas{display:block;width:100%!important;height:auto!important;border-radius:8px;background:var(--tile)} .sets button[aria-pressed=true]{box-shadow:0 0 0 1.5px var(--ink)} .sets button:active{transform:scale(.96)} @media (hover:hover){ .sets button:not([aria-pressed=true]):hover{box-shadow:0 0 0 1.5px var(--line-2)} }
+.bar2{position:relative;flex-wrap:nowrap;justify-content:space-between;align-items:center;gap:0;height:40px;margin:0 4px;padding:0 6px;border-radius:999px;background:var(--g)} .bar2 .sw{width:var(--d);height:var(--d);box-shadow:0 0 0 2px #ffffffd9,0 1px 4px rgba(0,0,0,.25)}
+.lbl:has(.plus){display:flex;align-items:center;gap:6px;padding-bottom:8px} .lbl .plus{width:24px;height:24px;font-size:13px} .lbl .plus:first-of-type{margin-left:auto} .ends{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3);padding:6px 6px 4px}
+.colrow{display:flex;align-items:center;gap:10px;height:34px;padding:0 4px;font-size:13.5px} .colrow .sw{width:24px;height:24px} .colrow.no .sw,.colrow.no span,.colrow.no .hex{opacity:.4}
+.hex{width:78px;font:300 12.5px var(--mono);letter-spacing:0;color:var(--ink-2);border-radius:8px;padding:5px 6px;user-select:text;-webkit-user-select:text} .hex:focus{background:var(--chip);color:var(--ink);outline:none}
+.check{display:flex;align-items:center;gap:9px;height:34px;padding:0 4px;font-size:13.5px;cursor:pointer} .tick0{appearance:none;-webkit-appearance:none;width:17px;height:17px;border-radius:6px;background:var(--btn);display:grid;place-items:center;cursor:pointer;transition:background .16s} .tick0:checked{background:var(--ink)} .tick0:checked::after{content:"";width:4px;height:8px;margin-top:-2px;border:solid var(--panel);border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+.wh{display:flex;gap:16px;padding:0 4px;font-size:13.5px} .wh label{display:flex;align-items:center;gap:5px} .wh .hex{width:58px}
+.say{padding:0 4px 4px;font-size:13px;line-height:1.45;color:var(--ink-3)}
+.hint{padding:14px;color:var(--ink-3);font-size:13px;line-height:1.5}
+@media (max-width:760px){
+  #panel{left:8px;right:8px;top:auto;bottom:8px;width:auto;height:46vh} .shut #panel{transform:translateY(calc(100% + 24px))}
+  [data-view=nodes] #miniBox{height:92px} .views,.shut .views{left:auto;right:12px;top:12px;transform:none} .tl{left:12px;top:12px} .views button{padding:0 12px} #nameBtn span{max-width:78px}
+  .bl{left:12px;bottom:auto;top:64px} #zoomOut,#zoomIn,#zoomLab,.bl b{display:none} .float{top:64px;right:12px} #toast{left:50%}
+}

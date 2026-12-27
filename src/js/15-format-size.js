@@ -7,10 +7,13 @@ function currentRatio(){
   const a=S.outW/S.outH;
   return RATIOS.find(r=>Math.abs(r.v-a)<0.006) || null;
 }
+/* with a picture in hand its own shape joins the row */
+const picRatio=()=>S.style==='image'&&S.ref&&S.ref.thumb?S.ref.ar:0;
 function renderAspects(){
-  const active=currentRatio();
+  const pr=picRatio(), isPic=pr&&Math.abs(S.outW/S.outH-pr)<0.006, active=isPic?{l:'Picture'}:currentRatio();
   aspectSeg.innerHTML=RATIOS.map(r=>
     `<button data-v="${r.v}" aria-pressed="${active&&active.l===r.l}">${r.l}</button>`).join('')
+    + (pr?`<button data-v="${pr}" aria-pressed="${!!isPic}" title="The shape of the picture">Picture</button>`:'')
     + (active?'':`<button data-custom="1" aria-pressed="true">Custom</button>`);
 }
 aspectSeg.addEventListener('click',e=>{

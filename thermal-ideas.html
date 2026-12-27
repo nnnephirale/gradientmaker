@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thermal ideas</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.45 Geist,-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-.011em;color:#171717;background:linear-gradient(180deg,#fff 0%,#fff 40vh,#fbfbfb 100%);min-height:100vh;padding:28px clamp(16px,4vw,48px) 60px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:24px}
+button,input{font:inherit;letter-spacing:inherit;color:inherit;border:0;border-radius:999px;outline-offset:2px}
+button{background:none;padding:8px 14px 8px 10px;font-weight:500;color:#8b8b8b;cursor:pointer;display:flex;gap:8px;align-items:center;transition:background .3s cubic-bezier(.16,1,.3,1),color .3s,transform .15s}
+button:active{transform:scale(.98)}
+button[aria-pressed=true]{background:#ebebeb;color:#171717}
+button i{width:34px;height:14px;border-radius:99px}
+button.plain{padding:8px 14px}
+.gap{flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:28px 20px}
+.tile{aspect-ratio:1;border-radius:24px;overflow:hidden;background:#050407;position:relative;isolation:isolate}
+canvas{width:100%;height:100%;display:block;touch-action:pan-y}
+h2{font-size:16px;font-weight:500;margin:12px 2px 2px}
+p{color:#8b8b8b;margin:0 2px;max-width:44ch}
+.in{position:absolute;left:12px;bottom:12px;background:#ffffff1f;color:#fff;padding:7px 14px;width:120px;opacity:0;transition:opacity .25s}
+label.in{width:auto;cursor:pointer}label.in input{display:none}
+.tile:hover .in,.in:focus,.tile:focus-within .in{opacity:1}
+@media(hover:none){.in{opacity:1}}
+@media(hover:hover){button:hover{color:#171717;background:#f1f1f1}button[aria-pressed=true]:hover{background:#e1e1e1}}
+</style></head><body>
+<div class="bar" id="bar"></div><div class="grid" id="grid"></div>
+<script>
+/* A height, 0 at a shape's edge and 1 at its core, read through a looping ramp.
+   Dark stops sit inside the ramp, so the seams between colours go nearly black. */
+const PAL={
+ Abyss:['#00020c','#0412a8','#0a3fd0','#12a8c8','#8eeefc','#19b4d0','#0a2fc0'],
+ Iris:['#35d07a','#1aa0b8','#2340c8','#a060e0','#e8a0e8','#3a2410','#c89a30'],
+ Ember:['#12040a','#5a0a3c','#d01c3c','#ff7a48','#ffd9a0','#e0483a','#3a0c5a'],
+ Lagoon:['#7fe8ff','#2a8fe0','#0a1c58','#1c1404','#b87a1c','#f2c25a','#0c2a4a'],
+ Orchid:['#f0b4ec','#c050d8','#241008','#7a5a10','#58d860','#1c4a30','#8898d8']};
+const VS=`#version 300 es
+in vec2 p;void main(){gl_Position=vec4(p,0,1);}`;
+const FS=`#version 300 es
+precision highp float;out vec4 o;
+uniform vec2 R;uniform float T,seed,kind,loops,dots,sweep;uniform vec3 C[7];uniform sampler2D M;uniform vec3 P;
+vec2 h2(vec2 p){p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)));return -1.+2.*fract(sin(p)*43758.5453);}
+float ns(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*f*(f*(f*6.-15.)+10.);
+ return mix(mix(dot(h2(i),f),dot(h2(i+vec2(1,0)),f-vec2(1,0)),u.x),mix(dot(h2(i+vec2(0,1)),f-vec2(0,1)),dot(h2(i+1.),f-1.),u.x),u.y);}
+vec4 cub(vec2 uv){vec2 z=vec2(textureSize(M,0)),s=uv*z-.5,i=floor(s),f=s-i,f2=f*f,f3=f2*f;
+ vec2 w0=(1.-3.*f+3.*f2-f3)/6.,w1=(4.-6.*f2+3.*f3)/6.,w3=f3/6.,w2=1.-w0-w1-w3,g0=w0+w1,g1=w2+w3,a=(i-.5+w1/g0)/z,b=(i+1.5+w3/g1)/z;
+ return (texture(M,a)*g0.x+texture(M,vec2(b.x,a.y))*g1.x)*g0.y+(texture(M,vec2(a.x,b.y))*g0.x+texture(M,b)*g1.x)*g1.y;}
+vec3 ramp(float t){t=fract(t)*7.;int i=int(t);float f=smoothstep(0.,1.,fract(t));return mix(C[i%7],C[(i+1)%7],f);}
+vec3 rgb(vec3 c){vec3 l=vec3(c.x+.3963377774*c.y+.2158037573*c.z,c.x-.1055613458*c.y-.0638541728*c.z,c.x-.0894841775*c.y-1.291485548*c.z);l=l*l*l;
+ vec3 r=clamp(vec3(4.0767416621*l.x-3.3077115913*l.y+.2309699292*l.z,-1.2684380046*l.x+2.6097574011*l.y-.3413193965*l.z,-.0041960863*l.x-.7034186147*l.y+1.707614701*l.z),0.,1.);
+ return mix(r*12.92,1.055*pow(max(r,1e-5),vec3(1./2.4))-.055,step(.0031308,r));}
+void main(){
+ vec2 uv=gl_FragCoord.xy/R,p=uv-.5;float h=0.,a=1.,v;
+ if(kind<.5){                                   /* bodies: drops that merge */
+  float f=0.;for(int i=0;i<6;i++){float k=float(i)+seed;
+   vec2 c=.27*vec2(sin(k*2.4+T*.23*(1.+.2*sin(k))),cos(k*3.7+T*.19));float r=.10+.07*fract(sin(k*12.9)*437.5);f+=exp(-dot(p-c,p-c)/(r*r));}
+  float u=f-.32;a=clamp(u/fwidth(f)+.5,0.,1.);h=sqrt(clamp(u/1.25,0.,1.2));
+ }else if(kind<1.5){vec4 m=cub(vec2(uv.x,1.-uv.y));a=smoothstep(.5-fwidth(m.g)*.9,.5+fwidth(m.g)*.9,m.g);h=sqrt(max(m.r,0.));
+ }else if(kind<2.5){                            /* field: edge to edge, pools of heat in the dark */
+  vec2 q=p*1.5+seed;vec2 w=vec2(ns(q+T*.05),ns(q+7.3-T*.04));float n=ns(q*.9+w*1.3+T*.03);h=smoothstep(-.42,.42,n);
+ }else{h=cub(vec2(uv.x,1.-uv.y)).r;}
+ float heat=P.z*exp(-dot(p-P.xy,p-P.xy)/.018);
+ float drift=ns(p*2.2+seed+T*.08)*.16;
+ v=h*loops+drift+heat*.55;
+ vec3 lab;
+ if(sweep>.5){                                  /* one bright contour climbs from the edge to the core */
+  lab=mix(C[0],C[2],smoothstep(.0,.55,h+drift));lab=mix(lab,C[3],smoothstep(.5,1.05,h+drift));
+  float s=fract(T*.16)*1.5-.2,d=h+drift*.35-s;
+  lab=mix(lab,C[1],smoothstep(.0,.02,d)*(1.-smoothstep(.0,.45,d))*.75);
+  lab=mix(lab,C[4],smoothstep(-.11,-.075,d)*(1.-smoothstep(-.01,.012,d)));
+  lab=mix(lab,C[4],clamp(heat,0.,1.));
+ }else lab=ramp(v-T*.045+seed*.13);
+ if(kind>1.5&&kind<2.5)lab=mix(vec3(.10,.0,-.01),lab,smoothstep(.16,.5,h+heat*.4));
+ if(kind>2.5)lab=mix(vec3(.10,.0,-.01),lab,smoothstep(.03,.2,h));
+ if(kind<1.5)lab.x*=mix(.72,1.,smoothstep(0.,.35,h));
+ if(dots>.5){vec2 g=gl_FragCoord.xy/(R.y/150.);g=mat2(.7071,-.7071,.7071,.7071)*g;float c=length(fract(g)-.5);lab.x*=mix(.45,1.06,1.-smoothstep(-.08,.08,c-(.18+.55*lab.x)));}
+ vec3 col=mix(vec3(.02,.016,.027),rgb(lab),a);
+ col+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/160.;
+ o=vec4(col,1);}`;
+const lab=h=>{const f=v=>{v=parseInt(v,16)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4},r=f(h.slice(1,3)),g=f(h.slice(3,5)),b=f(h.slice(5,7)),
+ l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b),m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b),s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);
+ return[.2104542553*l+.793617785*m-.0040720468*s,1.9779984951*l-2.428592205*m+.4505937099*s,.0259040371*l+.7827717662*m-.808675766*s]};
+const N=256,glc=document.createElement('canvas'),gl=glc.getContext('webgl2',{preserveDrawingBuffer:true});
+const pr=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));gl.attachShader(pr,x);}
+gl.bindAttribLocation(pr,0,'p');gl.linkProgram(pr);gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+const U=n=>gl.getUniformLocation(pr,n);
+function tex(t,r,g){const d=new Float32Array(N*N*4);for(let i=0;i<N*N;i++){d[i*4]=r[i];d[i*4+1]=g?g[i]:1;}
+ t=t||gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,N,N,0,gl.RGBA,gl.FLOAT,d);
+ for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);for(const k of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);return t;}
+const pad=draw=>{const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#000';x.fillRect(0,0,N,N);x.fillStyle=x.strokeStyle='#fff';draw(x);return x.getImageData(0,0,N,N).data;};
+/* inflate a flat shape like a balloon: solve lap(u)=-1 inside it, zero outside */
+function inflate(draw,t){const d=pad(draw),m=new Float32Array(N*N),u=new Float32Array(N*N);for(let i=0;i<N*N;i++)m[i]=d[i*4]/255;
+ for(let k=0;k<420;k++)for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const i=y*N+x;if(m[i]>.5)u[i]+=1.93*((u[i-1]+u[i+1]+u[i-N]+u[i+N]+1)/4-u[i]);}
+ let q=0;for(const v of u)q=Math.max(q,v);return tex(t,u.map(v=>v/q),m);}
+const flower=x=>{x.translate(N/2,N/2);for(let i=0;i<6;i++){x.rotate(Math.PI/3);x.beginPath();x.ellipse(0,-62,31,50,0,0,7);x.fill();}x.beginPath();x.arc(0,0,40,0,7);x.fill();};
+const orb=x=>{x.beginPath();x.arc(N/2,N/2,96,0,7);x.fill();};
+const word=s=>x=>{x.textAlign='center';x.textBaseline='middle';let z=170;const f=()=>x.font=`800 ${z}px Geist,-apple-system,Arial Rounded MT Bold,sans-serif`;f();z=Math.min(170,z*216/x.measureText(s||' ').width);f();x.lineJoin='round';x.lineWidth=z*.05;x.fillText(s,N/2,N/2);x.strokeText(s,N/2,N/2);};
+const still=x=>{for(const[a,b,r]of[[96,112,72],[178,150,54],[120,204,40]]){const g=x.createRadialGradient(a-r*.35,b-r*.4,r*.05,a,b,r);g.addColorStop(0,'#fff');g.addColorStop(.45,'#999');g.addColorStop(1,'#1c1c1c');x.fillStyle=g;x.beginPath();x.arc(a,b,r,0,7);x.fill();}};
+function photo(draw,t){const d=pad(x=>{x.filter='blur(2px)';draw(x)}),r=new Float32Array(N*N);let lo=1,hi=0;for(let i=0;i<N*N;i++){r[i]=(.2126*d[i*4]+.7152*d[i*4+1]+.0722*d[i*4+2])/255;lo=Math.min(lo,r[i]);hi=Math.max(hi,r[i]);}return tex(t,r.map(v=>(v-lo)/(hi-lo||1)));}
+const IDEAS=[
+ {n:'Bodies',d:'Drops of heat that drift, touch and merge on black.',kind:0,loops:1.1,pal:'Iris'},
+ {n:'Sweep',d:'One bright contour climbs from the edge to the core, then starts again.',kind:1,loops:1,sweep:1,pal:'Abyss',t:inflate(flower)},
+ {n:'Rings',d:'The ramp repeats, so colour stacks into bands with dark seams.',kind:1,loops:2.4,pal:'Orchid',t:inflate(orb)},
+ {n:'Word',d:'Type or a logo, inflated and heated from inside. Hover to change it.',kind:1,loops:1.15,pal:'Lagoon',t:inflate(word('heat')),word:1},
+ {n:'Field',d:'Edge to edge, for backgrounds: pools of heat with real black between.',kind:2,loops:1.5,pal:'Ember'},
+ {n:'Picture',d:'Your photo as a heat map. Hover to choose one, or drop it here.',kind:3,loops:.95,pal:'Iris',t:photo(still),photo:1}];
+let pal=null,dots=0,seed=2;const grid=document.getElementById('grid'),bar=document.getElementById('bar');
+for(const I of IDEAS){const s=document.createElement('section');s.innerHTML=`<div class="tile"><canvas></canvas></div><h2>${I.n}</h2><p>${I.d}</p>`;grid.append(s);const T=s.firstChild;I.c=T.firstChild;I.x=I.c.getContext('2d');I.p=[0,0,0];I.on=0;I.to=[0,0];
+ T.onpointermove=e=>{const r=T.getBoundingClientRect();I.to=[(e.clientX-r.left)/r.width-.5,.5-(e.clientY-r.top)/r.height];if(!I.on)I.p[0]=I.to[0],I.p[1]=I.to[1];I.on=1;};T.onpointerleave=()=>I.on=0;
+ if(I.word){const i=document.createElement('input');i.className='in';i.value='heat';i.maxLength=10;i.setAttribute('aria-label','Word');i.oninput=()=>inflate(word(i.value),I.t);T.append(i);}
+ if(I.photo){const l=document.createElement('label');l.className='in';l.innerHTML='Choose picture<input type="file" accept="image/*">';T.append(l);
+  const use=async f=>{if(!f||!f.type.startsWith('image/'))return;const b=await createImageBitmap(f),k=N/Math.min(b.width,b.height);photo(x=>x.drawImage(b,(N-b.width*k)/2,(N-b.height*k)/2,b.width*k,b.height*k),I.t);};
+  l.firstElementChild.onchange=e=>use(e.target.files[0]);addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();use(e.dataTransfer.files[0]);});}}
+const btn=(t,f,sw)=>{const b=document.createElement('button');b.innerHTML=(sw?`<i style="background:linear-gradient(90deg,${sw})"></i>`:'')+t;if(!sw)b.className='plain';b.onclick=()=>f(b);bar.append(b);return b;};
+const ps=[btn('Mixed',()=>pick(null))];ps[0].k=null;for(const k in PAL){const b=btn(k,()=>pick(k),PAL[k].join());b.k=k;ps.push(b);}
+function pick(k){pal=k;ps.forEach(b=>b.setAttribute('aria-pressed',b.k===k));}pick(null);
+bar.append(Object.assign(document.createElement('span'),{className:'gap'}));
+btn('Dots',b=>{dots^=1;b.setAttribute('aria-pressed',!!dots);}).setAttribute('aria-pressed',false);btn('Shuffle',()=>seed=Math.random()*40);
+const LABS={};for(const k in PAL)LABS[k]=new Float32Array(PAL[k].flatMap(lab));
+const still_=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function draw(ms){const T=still_?6:ms/1000+6;for(const I of IDEAS){const r=I.c.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)continue;
+ const w=Math.round(r.width*Math.min(devicePixelRatio,2));if(!w)continue;if(I.c.width!==w)I.c.width=I.c.height=w;if(glc.width!==w)glc.width=glc.height=w;
+ I.p[0]+=(I.to[0]-I.p[0])*.14;I.p[1]+=(I.to[1]-I.p[1])*.14;I.p[2]+=(I.on-I.p[2])*.07;
+ gl.viewport(0,0,w,w);if(I.t)gl.bindTexture(gl.TEXTURE_2D,I.t);gl.uniform2f(U('R'),w,w);
+ for(const[k,v]of Object.entries({T,seed,kind:I.kind,loops:I.loops,dots,sweep:I.sweep||0}))gl.uniform1f(U(k),v);gl.uniform3fv(U('C[0]'),LABS[pal||I.pal]);gl.uniform3fv(U('P'),I.p);
+ gl.drawArrays(gl.TRIANGLES,0,3);I.x.drawImage(glc,0,0);}}
+window.draw=draw;(function loop(ms){draw(ms);requestAnimationFrame(loop);})(0);
+</script></body></html>

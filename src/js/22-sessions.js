@@ -24,7 +24,16 @@ function sessionData(){
   return o;
 }
 const curSess=()=>SESS.find(s=>s.id===curId)||null;
-const STYLE_NAME={soft:'Soft',flow:'Flow',sky:'Sky'};
+const STYLE_NAME={soft:'Soft',flow:'Flow',sky:'Sky',image:'Image',thermal:'Thermal'};
+/* a session saved before a setting existed gets today's default for it, in
+   its keys and in each style's stored look as well */
+function hydrate(data){
+  const o={...structuredClone(DEFAULTS),...structuredClone(data)}, base=structuredClone(DEFAULTS);
+  if(data.full===undefined&&data.style==='flow') o.full=0;   /* its colours were chosen against the narrower range */
+  o.keys.forEach(k=>TWEEN_NUM.concat(TWEEN_HOLD).forEach(n=>{ if(k.v[n]===undefined) k.v[n]=base[n]; }));
+  Object.keys(base.bank).forEach(st=>o.bank[st]={...base.bank[st],...(o.bank[st]||{})});
+  return o;
+}
 function freshName(base){
   const names=new Set(SESS.map(s=>s.name));
   if(!names.has(base)) return base;
@@ -88,11 +97,12 @@ sessName.addEventListener('keydown',e=>{ if(e.key==='Enter'){ sessName.blur(); s
 function loadSession(id){
   const s=SESS.find(x=>x.id===id); if(!s||recording) return;
   const back={S:structuredClone(S),curId,curJSON,name:sessName.value,head};
-  const next={...structuredClone(DEFAULTS),...structuredClone(s.data),zoom:S.zoom};
+  const next={...hydrate(s.data),zoom:S.zoom};
   if(playing&&tlOpen){ playing=false; syncPlay(); }
   curId=id; curJSON=canon(s.data); sessName.value=s.name; head=0;
   applyState(next);
   if(next.keys.length) setTl(true);
+  curJSON=canon(sessionData());        /* compared as loaded, so an older session doesn't open looking edited */
   renderSessions();
   toast(`Loaded “${esc(s.name)}” · <u>Undo</u>`,()=>{
     curId=back.curId; curJSON=back.curJSON; sessName.value=back.name; head=back.head;
