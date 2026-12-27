@@ -196,12 +196,14 @@ button:disabled{opacity:.35;pointer-events:none}
 .making #svRows{opacity:.4;pointer-events:none} .making .sv-go:not([data-busy]){opacity:.35;pointer-events:none}
 @media (max-width:760px){ #saver{width:calc(100vw - 16px);max-width:none;margin:auto auto 8px;padding:14px} #svStage{height:38dvh} .sv-foot{flex-direction:column;align-items:stretch;gap:10px} #svNote:empty{display:none} #svActs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr} #svActs:has(:nth-child(4)){grid-auto-flow:row;grid-template-columns:1fr 1fr} .sv-go{min-width:0;padding:0 8px;gap:6px} .sv-row .seg{flex:1} .sv-row .seg button{min-width:0;padding:0 4px} .sv-l.b{margin-left:0} .sv-read{margin-left:0;flex-basis:100%;padding-left:60px} }
 /* the colour picker, beside the panel */
-#tint{width:264px;padding:14px;z-index:46;transform:translateX(6px);transform-origin:right center} #tint.on{transform:none}
-.ti-top{display:flex;align-items:center;gap:9px;margin-bottom:12px} .ti-now{width:38px;height:38px;border-radius:99px;flex:none;box-shadow:inset 0 0 0 1px var(--line-2)} .ti-top .field{flex:1;min-width:0;font:300 13.5px var(--mono);letter-spacing:0;user-select:text;-webkit-user-select:text}
-.ti-row{display:flex;align-items:center;gap:9px;height:34px;font-size:13px;color:var(--ink-3)} .ti-row>span{width:12px} .ti-row .hex{width:42px;text-align:right}
-.ti-track{position:relative;flex:1;height:18px;border-radius:99px;box-shadow:inset 0 0 0 1px var(--line);cursor:ew-resize;touch-action:none} .ti-track::before{content:"";position:absolute;inset:-8px 0}
-.ti-track i{position:absolute;top:0;width:18px;height:18px;margin-left:-9px;border-radius:99px;box-shadow:inset 0 0 0 2.5px #fff,0 0 0 1px rgba(0,0,0,.14),0 1px 4px rgba(0,0,0,.28);transition:scale .2s var(--ease)} .ti-track:active i{scale:1.15}
-@media (max-width:760px){ .ti-row{height:42px} }
+#tint{width:340px;max-width:calc(100vw - 20px);padding:14px;z-index:46;transform:translateX(6px);transform-origin:right center} #tint.on{transform:none}
+.ti-space{display:flex;gap:14px;height:248px;margin-bottom:14px} .ti-field,.ti-hue{position:relative;touch-action:none;cursor:pointer;outline-offset:3px}
+.ti-field{flex:1;border-radius:12px;background:linear-gradient(0deg,#000,transparent),linear-gradient(90deg,#fff,transparent),var(--h);box-shadow:inset 0 0 0 1px var(--line)}
+.ti-hue{width:20px;border-radius:10px;background:linear-gradient(0deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)} .ti-hue::before{content:"";position:absolute;inset:0 -8px}
+.ti-space i{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:99px;pointer-events:none;box-shadow:inset 0 0 0 2.5px #fff,0 0 0 1px rgba(0,0,0,.2),0 1px 4px rgba(0,0,0,.28);transition:scale .2s var(--ease)} .ti-hue i{left:50%;width:26px;height:26px;margin:-13px 0 0 -13px} .ti-space :active>i{scale:1.15}
+.ti-top{display:flex;align-items:center;gap:9px;margin-bottom:8px} .ti-now{width:38px;height:38px;border-radius:99px;flex:none;box-shadow:inset 0 0 0 1px var(--line-2)} .ti-top .field{flex:1;min-width:0;font:300 13.5px var(--mono);letter-spacing:0;user-select:text;-webkit-user-select:text}
+.ti-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px} .ti-nums label{display:flex;align-items:center;gap:4px;padding-left:6px;font-size:13px;color:var(--ink-3)} .ti-nums .hex{flex:1;width:0;min-width:0}
+@media (max-width:760px){ .ti-space{height:200px} }
 </style>
 </head>
 <body>
@@ -1714,13 +1716,72 @@ function svgOf(u,paper=true){
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">\n${defs}${back}\n${body}\n</svg>\n`;
 }
 /* ── a picture with nothing behind it: drawn on black and on white, and the difference is what is see-through ── */
-function paperNode(id){ const n=nodeOf(id); if(!n) return null; if(n.type==='tile'){ const w=wireInto(id,'in'); return w?paperNode(w.from):null; } return n.type==='symbol'||n.type==='sticker'?wireInto(id,'behind')?null:n:null; }
+function paperNode(id){ const n=nodeOf(id); if(!n) return null; if(n.type==='tile'){ const w=wireInto(id,'in'); return w?paperNode(w.from):null; } return ['symbol','sticker','burn'].includes(n.type)?wireInto(id,'behind')?null:n:null; }
 function drawClear(c,u){
-  const n=paperNode(G.show), was=n.p.paper, {width:w,height:h}=c, d=sheet(w,h,true), x=d.getContext('2d'), one=col=>{ n.p.paper=col; drawTo(d,u); return x.getImageData(0,0,w,h); };
-  let A,B; try{ A=one('#000000'); B=one('#FFFFFF'); }finally{ n.p.paper=was; }
+  const n=paperNode(G.show), {width:w,height:h}=c, d=sheet(w,h,true), x=d.getContext('2d'), one=c=>{ bareOf={id:n.id,c}; drawTo(d,u); return x.getImageData(0,0,w,h); };
+  let A,B; try{ A=one('#000000'); B=one('#FFFFFF'); }finally{ bareOf=null; }
   const a=A.data, b=B.data; for(let i=0;i<a.length;i+=4){ const v=255-Math.max(0,((b[i]-a[i])+(b[i+1]-a[i+1])+(b[i+2]-a[i+2]))/3), k=v>0?255/v:0; a[i]*=k; a[i+1]*=k; a[i+2]*=k; a[i+3]=v; }
   const o=c.getContext('2d'); x.putImageData(A,0,0); o.clearRect(0,0,w,h); o.drawImage(d,0,0);
 }
+/* ══════════════════════════════════════════════════════════════
+   BURN — the edges of a picture burn into its own colours and go to
+   fuzz. Ported from the Fuzzy Burn page (37_FUZZY BURN), with its sizes
+   as a share of the picture's short side, so a look holds at any size,
+   and its drift bent into circles, so it closes with the loop.
+   Colours run from the inside (first) to the rim (last).
+   ══════════════════════════════════════════════════════════════ */
+/* Oval is how a new Burn starts. Original and Hazy are Fuzzy Burn's own */
+const BURNS={
+  Oval:{shape:'Oval',size:1.16,radius:14,inset:8,edge:15,feather:8.5,blur:5,burn:1,grain:.67,motion:'Radial',flow:1,speed:2,flip:false},
+  Original:{shape:'Rect',size:.86,radius:14,inset:0,edge:10,feather:8,blur:3,burn:.85,grain:.34,motion:'Radial',flow:.85,speed:1,flip:false},
+  Hazy:{shape:'Rect',size:.86,radius:8,inset:0,edge:6,feather:5,blur:10,burn:.87,grain:.34,motion:'Radial',flow:.85,speed:2,flip:false}
+};
+const drifts=p=>p.flow>0;
+Object.assign(NODES,{
+  burn:{group:'print',clear:true,edges:true,ins:[{k:'in'},{k:'behind',l:'Behind',free:true},{k:'pal',l:'Colours',free:true}],presets:()=>BURNS,
+    params:[pick('shape','Shape',['Rect','Oval'],{def:'Oval'}), num('size','Size',1.16,.3,1.2,.01,pct), num('radius','Radius',14,0,50,1,null,{when:is('shape','Rect')}), num('inset','Inset',8,0,25,1),
+      num('edge','Width',15,2,60,1), num('feather','Feather',8.5,0,20,.5,f1), num('blur','Blur',5,0,12,.5,f1), num('burn','Burn',1,0,1,.01,pct), num('grain','Grain',.67,0,1,.01,pct),
+      pick('motion','Motion',['Radial','Fluid']), num('flow','Amount',1,0,1,.01,pct), num('speed','Speed',2,0,6,1,v=>'×'+f0(v),{when:drifts}),
+      {k:'c',l:'Colours',t:'cols',max:8,bar:true,ends:['Inside','Rim'],def:['#F8DDBB','#E8935A','#A93A24','#36100F']}, tog('flip','Flip',false), col('paper','Background','#B0705F')],
+    timed:p=>p.flow>0&&p.speed>0, sum:p=>[p.shape.toLowerCase(),p.motion.toLowerCase()],
+    /* where the picture's own edges are: a photo shown whole does not reach the frame */
+    extra:(n,p,L,w,h)=>{
+      const m=Math.min(w,h), ax=w/m, ay=h/m, w0=n&&n.id&&wireInto(n.id,'in'), s=w0?nodeOf(w0.from):n&&n.from&&nodeOf(n.from); let b=[-ax/2,-ay/2,ax/2,ay/2];
+      if(s&&s.type==='image'&&!(Math.abs(s.p.angle)>.01)){ const t=picTex(s.p.src);
+        if(t){ const k=(s.p.fit==='Fill'?Math.max(ax/t.a,ay):Math.min(ax/t.a,ay))*s.p.zoom, x=(s.p.x-.5)*ax, y=(.5-s.p.y)*ay; const c=[Math.max(b[0],x-t.a*k/2),Math.max(b[1],y-k/2),Math.min(b[2],x+t.a*k/2),Math.min(b[3],y+k/2)]; if(c[2]-c[0]>.02&&c[3]-c[1]>.02) b=c; } }
+      gl.uniform4f(L.uBox,(b[0]+b[2])/2,(b[1]+b[3])/2,(b[2]-b[0])/2,(b[3]-b[1])/2);
+      const o=closeUp?1:G.h/h; gl.uniform1f(L.uOutScale,o); gl.uniform1f(L.uSuper,o>1.15?1:0); gl.uniform1f(L.uBare,bareOf?1:0);
+    },
+    frag:`uniform vec4 uBox; uniform float uOutScale,uSuper,uBare; float uGrainSeed;
+    #define uGrainSize 1.
+    ${GRAIN_GLSL}
+    float bn(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }
+    float bf(vec2 p){ float s=0.,a=.5; for(int i=0;i<4;i++){ s+=a*bn(p+40.); p*=2.03; a*=.5; } return s; }
+    /* every colour has a say, weighted by how near it is, so they melt together and never meet at a seam.
+       round: the last runs back into the first */
+    vec3 ramp(float x,bool around){ float n=P_c_n,f=around?fract(x)*n:clamp(x,0.,1.)*(n-1.),ws=0.; vec3 c=vec3(0.);
+      for(int i=0;i<int(n);i++){ float d=f-float(i); if(around) d-=n*floor(d/n+.5); float w=exp(-d*d*.7); c+=P_c[i]*w; ws+=w; } return c/ws; }
+    vec3 photo(vec2 q,float r){                       /* q: a place in the picture. r: how far to blur */
+      float px=1./min(uRes.x,uRes.y), l=max(0.,log2(r/px/4.)); vec2 e=max(uBox.zw-px*exp2(l)*.75,vec2(px));
+      #define AT(v) toUv(clamp(v,uBox.xy-e,uBox.xy+e))
+      if(r<px*.5) return in0(AT(q)).rgb;
+      vec3 s=vec3(0.); for(int i=0;i<28;i++){ float a=float(i)*2.39996,k=sqrt((float(i)+.5)/28.)*r; s+=inL0(AT(q+k*vec2(cos(a),sin(a))),l).rgb; } return s/28.; }
+    vec4 node(vec2 uv){
+      vec2 p=toP(uv), o=p-uBox.xy*P_size, half_=uBox.zw*P_size; float m=2.*min(half_.x,half_.y), u=m*.01, px=1./min(uRes.x,uRes.y); vec2 b=max(half_-P_inset*u,vec2(.01)); float d;
+      if(P_shape>.5){ float k0=length(o/b),k1=length(o/(b*b)); d=k0*(k0-1.)/max(k1,1e-5); }
+      else { float r=min(P_radius*u,min(b.x,b.y)); vec2 q=abs(o)-b+r; d=length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
+      float t=1.-smoothstep(0.,max(P_edge*u,px),-d), a=smoothstep(-max(P_feather*u,px),P_feather*u*.35+px,-d);    /* t: 1 at the rim, 0 inside */
+      vec3 back=has1>.5?in1(uv).rgb:P_paper;       vec3 c=photo(p/P_size,P_blur*u*t/P_size), k; vec2 q=o/m*1.4; float D=.2*P_speed;
+      if(P_flow>0.&&P_motion<.5){                     /* rings set out from inside and take turns at the rim */
+        float x=t*.5-uT*P_speed+(bf(q+drift(D,0.))-.5)*.25; k=mix(ramp(P_flip>.5?1.-t:t,false),ramp(P_flip>.5?-x:x,true),P_flow); }
+      else { float s=t; if(P_flow>0.){ vec2 w=vec2(bf(q+drift(D,0.)),bf(q+vec2(5.2,1.3)+drift(D,2.4))); s=mix(t,smoothstep(.22,.78,bf(q*1.2+2.4*w+drift(D*.6,4.))),P_flow*.75); }
+        k=ramp(P_flip>.5?1.-s:s,false); }
+      c=mix(c,k,smoothstep(0.,1.,t)*P_burn);
+      uGrainSeed=1.; vec2 g=gl_FragCoord.xy*uOutScale; float gr=grainAt(g,0.)*P_grain*.18; c+=gr; if(uBare<.5) back=clamp(back+gr,0.,1.);   /* the same grain runs on across the background, unless there is to be none */
+      a*=1.-(.5+grainAt(g,71.)*.5)*P_grain*.3*(1.-a);
+      return vec4(mix(back,clamp(c,0.,1.),clamp(a,0.,1.)),a); }`}
+});
+NODES.burn.outs=[{k:'out'}];
 /* ══════════════════════════════════════════════════════════════
    WORDS — what each node and setting is called, and what it does, in
    plain words. All the explaining the editor does is written here.
@@ -1735,6 +1796,7 @@ const WORDS={
   symbol:{name:'Symbol',say:'Blocks, letters or a shape, repeated into a symbol.',then:'Press Shuffle until one looks good. Plug a picture into Fill to put it inside.',aka:'logo mark letter type glyph shape star mandala icon emblem svg',start:'A mark, made by symmetry'},
   tile:{name:'Tile',say:'Repeats the picture in a grid.',then:'Turned and Mirrored make a pattern that is harder to spot.',aka:'pattern grid repeat wallpaper'},
   sticker:{name:'Sticker',say:'Cuts the picture out as a sticker, with a corner peeling.',then:'Best after Symbol, which it cuts around.',aka:'die cut peel holographic mockup label'},
+  burn:{name:'Burn',say:'Burns the edges of a picture into its own colours, then lets them go to fuzz.',then:'Best on a photo. To use the colours of another picture, plug it into Colours.',aka:'fuzzy fuzz edge frame vignette glow halo photo soft feather'},
   ripple:{name:'Ripple',say:'Bends the picture in rings, like a drop in water.',then:'Plug Motion into Cycle to make it travel.',aka:'wave water distort'},
   warp:{name:'Warp',say:'Folds the picture like cloth.',then:'Best on simple shapes and stripes.',aka:'distort fold liquid'},
   mirror:{name:'Mirror',say:'Reflects the picture, or folds it into a flower.',then:'Kaleido turns almost anything into a symbol.',aka:'kaleidoscope symmetry reflect'},
@@ -1764,6 +1826,7 @@ const HINTS={
   'symbol.twist':'Turns each copy on the spot.','symbol.slant':'Leans each copy.','symbol.angle':'Turns the whole symbol. Give it Motion and it spins.','symbol.edge':'A line around the whole symbol.','symbol.gap':'The space between the symbol and its outline.','symbol.line':'Draws a line where one copy crosses another.','symbol.corners':'Pointed, round or cut off.',
   'tile.count':'How many fit across the short side.','tile.kind':'What changes from one to the next.','tile.stagger':'Pushes every other row sideways, like bricks.','tile.size':'Below 1 leaves space between them. Above 1 crops in.','tile.angle':'Turns the whole grid.',
   'sticker.cut':'Around the shape itself, or a plain square or circle.','sticker.border':'How much shows around the edge.','sticker.peel':'How far the corner has come away.','sticker.corner':'Which side it peels from.','sticker.finish':'Holo shimmers as it plays.','sticker.shine':'How strong the finish is.','sticker.tilt':'Turns the sticker.',
+  'burn.shape':'The outline that burns.','burn.size':'How big the picture is. Leave room around it for the fuzz.','burn.radius':'How round the corners are.','burn.inset':'Burns further in, without making the picture smaller.','burn.edge':'How far in the burn reaches.','burn.feather':'How far the edge goes to fuzz.','burn.blur':'Blurs the picture towards its edge.','burn.burn':'How strongly the colours cover the picture.','burn.grain':'Speckle over the picture, its fuzz and the background.','burn.motion':'Radial sends rings out to the rim. Fluid drifts like smoke.','burn.flow':'How far the colours move away from plain bands.','burn.speed':'How many times the colours go round in one loop.','burn.flip':'Puts the last colour inside and the first at the rim.',
   'image.fit':'Fill the frame, or show the whole picture.',
   'ripple.amount':'How far it bends.','ripple.rings':'How close together the rings are.','ripple.fade':'How quickly the rings die away.',
   'warp.amount':'How far it bends.','warp.scale':'Few big folds, or many small ones.','warp.fold':'How much the folds fold again.','warp.drift':'How far it moves by itself.',
@@ -1935,6 +1998,7 @@ function join(from,out,to,at){
   G.wires=G.wires.filter(w=>!(w.to===to&&w.at===at)); G.wires.push({from,out,to,at});
   if(p){ const n=nodeOf(to),k=at.slice(2),q=spec(n.type,k);
     if(!n.mod[k]) n.mod[k]=q.cyc?{from:q.min,to:q.max}:swing(q,n.p[k]); }
+  if(at==='pal') delete nodeOf(to).p.own;            /* asked for by hand: the picture has its say again */
   refreshNode(to); return true;
 }
 /* a signal swings a slider from where it stands to a third of its range further on */
@@ -1969,20 +2033,22 @@ function paste(at){
 /* ══ working out the picture ══════════════════════════════════ */
 const R={};                              /* what each node has painted: {t,key,ver} */
 let verN=1;
+let bareOf=null;                         /* while a see-through picture is worked out: whose background to swap, and for what */
 function settingsAt(n,u){
   let p=n.p, own=false;
   for(const w of G.wires) if(w.to===n.id&&w.at.startsWith('p:')){
     const k=w.at.slice(2), m=n.mod[k], s=nodeOf(w.from); if(!m||!s) continue;
     if(!own){ p={...p}; own=true; } p[k]=m.from+(m.to-m.from)*signalAt(s.p,u);
   }
-  return p;
+  const d=dressOf(n); if(d) p={...p,...d,own:true};
+  return bareOf&&bareOf.id===n.id?{...p,paper:bareOf.c}:p;
 }
 /* paint the nodes in ids (sources first). store: where results are kept */
 function runNodes(ids,w,h,u,store,after){
   let painted=0;
   for(const id of ids){
     const n=nodeOf(id), d=NODES[n.type]; if(d.sig) continue;
-    const p=settingsAt(n,u), ins=d.ins.map(q=>{ const c=wireInto(id,q.k), s=c&&store[c.from]; return s&&s.t?{tex:s.t.tex,inv:c.out==='inverse',ver:s.ver,cut:cuts(c.from)}:null; });
+    const p=settingsAt(n,u), ins=d.ins.map(q=>{ const c=wireInto(id,q.k), s=c&&store[c.from]; return s&&s.t?{tex:s.t.tex,inv:c.out==='inverse',ver:d.ins.find(x=>x.k===q.k).k==='pal'?0:s.ver,cut:cuts(c.from)}:null; });
     const pic=p.src?(picTex(p.src)?1:0):0;
     const key=JSON.stringify([n.type,p,w,h,pic,G.loop,d.timed&&d.timed(p)?u:0,ins.map(i=>i&&[i.ver,i.inv])]);
     const r=store[id]=store[id]||{};
@@ -1995,6 +2061,81 @@ function runNodes(ids,w,h,u,store,after){
   return painted;
 }
 function dropGone(){ for(const id in R) if(!nodeOf(id)){ giveTarget(R[id].t); delete R[id]; } }
+/* ══════════════════════════════════════════════════════════════
+   PALETTE — colours read out of a picture. A node with a Colours socket
+   (Recolour, Ink print, Symbol, Burn) takes its colours from whatever is
+   plugged in there, and Burn takes them from its own picture otherwise.
+   n.p.own: the colours were changed by hand, so the picture has no say.
+   They are read from the picture's settings, not from the frame that is
+   showing, so they hold still while it moves and a saved file matches.
+   ══════════════════════════════════════════════════════════════ */
+const lchOf=c=>hex2lch(c), lchHex=(L,C,H)=>lch2hex(clamp(L),Math.max(0,C),((H%360)+360)%360).hex;
+/* the main colours in a list of pixels, light to dark. From Fuzzy Burn: the same pixels always give the same colours */
+function mainColours(px){
+  const lum=c=>.2126*c[0]+.7152*c[1]+.0722*c[2], far=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2, K=6;
+  let seed=7; const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  const mid=[px[Math.floor(rnd()*px.length)].slice()], near=px.map(p=>far(p,mid[0]));
+  while(mid.length<K){ const all=near.reduce((a,b)=>a+b,0)||1; let r=rnd()*all, i=0; while((r-=near[i])>0&&i<px.length-1) i++; const c=px[i].slice(); mid.push(c); px.forEach((p,j)=>near[j]=Math.min(near[j],far(p,c))); }
+  let count=[];
+  for(let it=0;it<12;it++){
+    const sum=mid.map(()=>[0,0,0]); count=mid.map(()=>0);
+    for(const p of px){ let b=0,bd=1/0; for(let j=0;j<K;j++){ const d=far(p,mid[j]); if(d<bd){ bd=d; b=j; } } for(let k=0;k<3;k++) sum[b][k]+=p[k]; count[b]++; }
+    mid.forEach((c,j)=>{ if(count[j]) for(let k=0;k<3;k++) c[k]=sum[j][k]/count[j]; });
+  }
+  const kept=[]; mid.map((c,j)=>({c,n:count[j]})).filter(o=>o.n>px.length*.02).sort((a,b)=>b.n-a.n).forEach(o=>{ if(!kept.some(k=>far(k,o.c)<22*22)) kept.push(o.c); });
+  kept.sort((a,b)=>lum(b)-lum(a)); if(kept.length===1) kept.push(kept[0].map(v=>v*.4));
+  /* a picture with little contrast: push the ends apart so they still read */
+  const z=kept.length-1; if(lum(kept[0])-lum(kept[z])<90){ kept[z]=kept[z].map(v=>v*.55); kept[0]=kept[0].map(v=>v+(255-v)*.35); }
+  return kept.map(rgb255);
+}
+const rgb255=c=>'#'+c.map(v=>Math.round(clamp(v/255)*255).toString(16).padStart(2,'0')).join('');
+/* a texture's pixels, very small */
+const TINY=96; let tiny=null;
+function tinyPixels(tex,inv,out=[],step=1){
+  if(!tiny){ tiny={tex:gl.createTexture(),fbo:gl.createFramebuffer()}; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,tiny.tex); gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,TINY,TINY); gl.bindFramebuffer(gl.FRAMEBUFFER,tiny.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tiny.tex,0); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER,tiny.fbo); blit(tex,0,0,TINY,TINY,inv); const d=new Uint8Array(TINY*TINY*4); gl.readPixels(0,0,TINY,TINY,gl.RGBA,gl.UNSIGNED_BYTE,d);
+  for(let i=0;i<d.length;i+=4*step) out.push([d[i],d[i+1],d[i+2]]); return out;
+}
+const readings=new Map();
+const remember=(key,f)=>{ let c=readings.get(key); if(!c){ c=f(); readings.set(key,c); if(readings.size>80) readings.delete(readings.keys().next().value); } return c; };
+/* the colours of a node's picture. Something that moves is read at three moments of the loop */
+function coloursOf(id,inv){
+  const ids=chainOf(id), ns=ids.map(nodeOf);
+  const key=JSON.stringify([!!inv,Math.round(G.w/G.h*100),ns.map(n=>[n.id,n.type,n.p,n.mod,n.p.src?!!picTex(n.p.src):0]),G.wires.filter(w=>ids.includes(w.to)).map(w=>[w.from,w.out,w.to,w.at])]);
+  return remember(key,()=>{
+    const k=192/Math.max(G.w,G.h), w=Math.max(2,Math.round(G.w*k)), h=Math.max(2,Math.round(G.h*k)), store={}, px=[], moving=ns.some(n=>Object.keys(n.mod||{}).length||NODES[n.type].timed&&NODES[n.type].timed(n.p));
+    try{ for(const u of moving?[0,1/3,2/3]:[0]){ runNodes(ids,w,h,u,store); tinyPixels(store[id].t.tex,inv,px,moving?3:1); } } finally{ for(const i in store) giveTarget(store[i].t); }
+    return mainColours(px);
+  });
+}
+/* the wire a node takes its colours from, if any */
+function hueWire(n){ if(!NODES[n.type].dress||!n.id) return null; const w=wireInto(n.id,'pal')||n.type==='burn'&&wireInto(n.id,'in'); return w&&!lacks(w.from)?w:null; }
+/* the settings a node's picture gives it, or null when its colours are its own */
+function dressOf(n){ if(!NODES[n.type].dress||n.p.own) return null; const w=hueWire(n); return w?NODES[n.type].dress(coloursOf(w.from,w.out==='inverse')):null; }
+const shown=n=>({...n.p,...dressOf(n)});
+/* the same for a preview, which is given pictures and not wires */
+function dressPreview(type,p,ins){
+  const s=type==='burn'&&!p.own&&ins[0]; if(!s) return p;
+  const c=s.id&&nodeOf(s.id)&&!lacks(s.id)?coloursOf(s.id,s.inv):s.key?remember(s.key,()=>mainColours(tinyPixels(s.tex,s.inv))):null; return c?{...p,...NODES.burn.dress(c)}:p;
+}
+
+/* ── what each node does with them. c runs light to dark ── */
+/* its deepest real colour, lifted to a mid tone, is what the picture burns into. A grey picture stays on grey */
+NODES.burn.dress=c=>{ const l=c.map(lchOf), g=l.findLast(x=>x.C>.045)||l[l.length-1]; return {c,paper:lchHex(.6,Math.min(g.C*1.1,.12),g.H)}; };
+NODES.colour.dress=c=>({c:[...c].reverse()});
+/* one deep ground, a quiet fill and the liveliest colour as the outline */
+NODES.symbol.dress=c=>{
+  const l=c.map(lchOf), live=l.reduce((a,b)=>b.C>a.C?b:a), rest=l.filter(x=>x!==live), g=rest[rest.length-1]||live, f=rest.length>1?rest[0]:{L:.8,C:.02,H:live.H};
+  const paper={L:Math.min(g.L,.36),C:Math.min(g.C,.08),H:g.H}, line={L:clamp(live.L,.68,.9),C:Math.max(live.C,.1),H:live.H}, fill={L:clamp(f.L,.68,.86),C:Math.min(f.C,.05),H:f.H};
+  return {cf:lchHex(fill.L,fill.C,fill.H),cg:lchHex(paper.L*.62,paper.C*.8,paper.H),ce:lchHex(line.L,line.C,line.H),paper:lchHex(paper.L,paper.C,paper.H)};
+};
+/* the lightest colour tints the paper, the darkest is the last ink, the liveliest go between */
+NODES.layers.dress=c=>{
+  const l=c.map(lchOf), top=l[0], key=l[l.length-1], mid=l.slice(1,-1).sort((a,b)=>b.C-a.C).slice(0,3);
+  for(let i=1;mid.length<3;i++){ const s=mid[0]||key; mid.push({L:clamp(s.L+.14*i,.45,.85),C:Math.max(s.C,.09),H:s.H+32*i}); }
+  const [a,b,d]=mid.map(x=>lchHex(clamp(x.L,.42,.86),x.C,x.H)); return {paper:lchHex(Math.max(.94,top.L),Math.min(top.C,.02),top.H),i1:a,i2:b,i3:d,i4:lchHex(Math.min(key.L,.36),key.C,key.H)};
+};
+for(const t of ['colour','symbol','layers']) NODES[t].ins.push({k:'pal',l:'Colours',free:true});
 /* ══════════════════════════════════════════════════════════════
    BOARD — the canvas the nodes sit on: pan, zoom, drag, wires.
    Scroll pans, ⌘/⌥ scroll and pinch zoom at the cursor, as in nodey.
@@ -2054,10 +2195,10 @@ function buildNode(n){
   const row=(l,cls)=>{ const r=document.createElement('div'); r.className='nr '+(cls||''); r.innerHTML=`<span>${l}</span>`; el.append(r); return r; };
   for(const q of d.ins){
     if(!q.l){ port(well,'in',q.k,'pic','Picture in'); continue; }
-    const r=row(q.l,q.k==='map'||q.k==='mask'?'dim':'');
+    const r=row(q.l,['map','mask','pal'].includes(q.k)?'dim':'');
     if(q.ink){ const s=document.createElement('button'); s.className='inkdot'; s.style.setProperty('--c',n.p[q.ink]); s.title='Print this ink, or leave it out'; s.classList.toggle('no',!n.p[q.on]);
       s.onclick=e=>{ e.stopPropagation(); n.p[q.on]=!n.p[q.on]; refreshNode(n.id); syncPanel(); commit(); }; r.prepend(s); }
-    port(r,'in',q.k,'pic',q.l==='Where'?'Where it works: light areas get it, dark areas are left alone':q.l);
+    port(r,'in',q.k,'pic',q.l==='Where'?'Where it works: light areas get it, dark areas are left alone':q.k==='pal'?'Takes its colours from the picture plugged in here':q.l);
   }
   for(const w of G.wires) if(w.to===n.id&&w.at.startsWith('p:')){ const q=spec(n.type,w.at.slice(2)); port(row(q.l,'sig'),'in',w.at,'sig',q.l); }
   d.outs.forEach(o=>{ if(!o.l) port(well,'out',o.k,d.sig?'sig':'pic','Drag to another node'); else{ const r=row(o.l,'right'); port(r,'out',o.k,'pic',o.l); } });
@@ -2181,7 +2322,7 @@ function startPull(e,id,port){
     else if(t&&t!==(back?id:from)){
       if(back){ const d=NODES[nodeOf(t).type]; ok=join(t,o.port&&o.port.dataset.out||d.outs[0].k,id,port.dataset.at); }
       else if(sig){ if(o.port&&o.port.dataset.at&&o.port.dataset.at.startsWith('p:')) ok=join(from,out,t,o.port.dataset.at); else if(NODES[nodeOf(t).type].sig) toast('Motion plugs into a slider'); else sliderMenu(v,from,t); }
-      else{ const d=NODES[nodeOf(t).type], free=d.ins.find(q=>!wireInto(t,q.k))||d.ins[0], want=o.port&&o.port.dataset.at; if(want||free) ok=join(from,out,t,want||free.k); else toast(d.name+' makes its own picture, so nothing plugs into it',()=>blendWith(from,t),'Blend the two'); }
+      else{ const d=NODES[nodeOf(t).type], free=d.ins.find(q=>q.k!=='pal'&&!wireInto(t,q.k))||d.ins[0], want=o.port&&o.port.dataset.at; if(want||free) ok=join(from,out,t,want||free.k); else toast(d.name+' makes its own picture, so nothing plugs into it',()=>blendWith(from,t),'Blend the two'); }
     }else if(!t&&o.board&&!lifted&&Math.hypot(v.clientX-x0,v.clientY-y0)>12) addMenu(v.clientX,v.clientY,{at,from:back?null:from,out,to:back?id:null,port:port.dataset.at,sig});
     drawWires(); G.nodes.forEach(n=>syncNode(n.id)); syncPanel(); wake(true); if(ok||lifted) commit();
   });
@@ -2215,25 +2356,27 @@ NODES._sample={ins:[],outs:[{k:'out'}],sum:()=>[],params:[num('which','',0,0,4,1
   vec2 q=p-vec2(.13,.04); float r=length(q)/.3; vec3 b=mix(vec3(1.,.93,.78),vec3(.88,.2,.22),smoothstep(.0,1.15,length(q-vec2(-.09,.1))/.3)); b=mix(b,vec3(.3,.03,.18),smoothstep(.75,1.25,length(q-vec2(-.07,.08))/.3));
   return vec4(mix(b,c,smoothstep(.985,1.015,r)),1.); }`};
 const sampled=[], SHAPE=4/3;
-function sample(i){ if(!sampled[i]){ const t=makeTarget(640,480); paintNode('_sample',null,{which:i},[],t,0,1); sampled[i]=t; } return sampled[i].in=sampled[i].in||{tex:sampled[i].tex,inv:false}; }
+function sample(i){ if(!sampled[i]){ const t=makeTarget(640,480); paintNode('_sample',null,{which:i},[],t,0,1); sampled[i]=t; } return sampled[i].in=sampled[i].in||{tex:sampled[i].tex,inv:false,key:'sample'+i}; }
 let closeUp=false;                       /* grain is drawn at its true size in a close-up */
 /* what a node would be given, if it were added to the picture src (or to the stand-in) */
 function insFor(type,src){
   if(NODES[type].ins[0]&&NODES[type].ins[0].free&&sampled[0]&&src===sampled[0].in) return [];
   return NODES[type].ins.map((q,i)=>i===0&&(type!=='layers'||!sampled[0]||src!==sampled[0].in)?src:type==='mix'&&i===1?sample(1):type==='layers'&&i<3?sample(2+i):null);
 }
-function cover(t,c,zoom,inv){            /* the middle of a painted texture, filling a small canvas */
+/* the middle of a painted texture, filling a small canvas. paper: show all of it instead, on this colour */
+function cover(t,c,zoom,inv,paper){
   const W=c.width,H=c.height,{w,h}=t; if(cv.width<w) cv.width=w; if(cv.height<h) cv.height=h;
   gl.bindFramebuffer(gl.FRAMEBUFFER,null); blit(t.tex,0,0,w,h,inv);
+  if(paper){ const k=Math.min(W/w,H/h), x=c.getContext('2d'); x.imageSmoothingQuality='high'; x.fillStyle=paper; x.fillRect(0,0,W,H); const e=Math.ceil(3/k); return x.drawImage(cv,e,cv.height-h+e,w-2*e,h-2*e,(W-w*k)/2+e*k,(H-h*k)/2+e*k,(w-2*e)*k,(h-2*e)*k); }   /* e: keeps what is next to it on the shared canvas from showing at the rim */
   const k=Math.min(w/W,h/H)/zoom, sw=W*k, sh=H*k, x=c.getContext('2d'); x.imageSmoothingQuality='high'; x.drawImage(cv,(w-sw)/2,cv.height-h+(h-sh)/2,sw,sh,0,0,W,H);
 }
 function paintPreview(c,type,p,ins,ratio,u){
-  const d=NODES[type]; if(d.sig) return paintSignal({p},{cv:c,x:c.getContext('2d')},u,true);
+  const d=NODES[type]; p=dressPreview(type,p,ins); if(d.sig) return paintSignal({p},{cv:c,x:c.getContext('2d')},u,true);
   if(type==='image'&&!p.src) return cover(sampled[0]||(sample(0),sampled[0]),c,1);
   /* fine detail is shown close up; the rest is painted a little large and scaled down, for smooth lines */
   const zoom=d.close?clamp(560/parseFloat(c.style.width),2.4,5):1, w=Math.round(Math.max(c.width,c.height*ratio)*(d.close?zoom:1.5)), t=takeTarget(w,Math.max(2,Math.round(w/ratio)));
-  closeUp=!!d.close; try{ paintNode(type,{p},p,ins,t,u,G.loop); }finally{ closeUp=false; }
-  cover(t,c,zoom); giveTarget(t);
+  closeUp=!!d.close; try{ paintNode(type,{p,from:ins[0]&&ins[0].id},p,ins,t,u,G.loop); }finally{ closeUp=false; }
+  cover(t,c,zoom,false,d.edges&&p.size<=1&&p.paper); giveTarget(t);   /* a burn that runs past the frame fills the tile instead: shown whole, its fuzz would stop at a hard line */
 }
 /* a whole flow, small. The document is swapped only while it is worked out */
 function paintFlow(c,f,u){
@@ -2255,6 +2398,7 @@ const LOOKS={
   /* none of these should look like the tools and pictures that led here (inspo/) */
   symbol:[{l:'Quad',p:{}},{l:'Shape',p:{from:'Shape',shape:'Moon',sym:'Spin',points:7,spread:-.1,...SYMCOLS.Rosewood}},{l:'Letters',p:{from:'Letters',text:'S',...SYMCOLS.Oxblood}},{l:'Mirror',p:{sym:'Mirror',seed:82,...SYMCOLS.Aubergine}},{l:'Star',p:{from:'Shape',shape:'Drop',sym:'Star',points:10,spread:.05,size:.78,...SYMCOLS.Pine}}],
   tile:kinds('tile'), sticker:[{l:'Gloss',p:{}},{l:'Holo',p:{finish:'Holo',shine:.7}},{l:'Matt',p:{finish:'Matt'}}],
+  burn:[{l:'Oval',p:{}},...['Original','Hazy'].map(l=>({l,p:{...BURNS[l]}})),{l:'Fluid',p:{...BURNS.Original,motion:'Fluid',edge:26}}],
   gradient:Object.keys(STYLES).map(l=>({l,a:l==='Thermal'?'heat':l==='Flow'?'silk':'',p:structuredClone(STYLES[l])})),
   mirror:kinds('mirror'), mix:kinds('mix','mode'), adjust:[...kinds('adjust'),{l:'Inverted',p:{kind:'Levels',low:0,high:1,inv:true}}], blur:kinds('blur'), screen:kinds('screen')
 };
@@ -2321,7 +2465,7 @@ function openPeek(row,n,q){
   const g=el('div','pg'); g.style.gridTemplateColumns=`repeat(${cols},${w}px)`;
   const cs=show.map(s=>{ const f=el('figure',s.now?'now':''), c=small(w,h); f.append(c,el('figcaption','',s.l)); g.append(f); return [c,s.v]; }); if(cs.length) peekEl.append(g);
   peekEl.style.width=cols*w+(cols-1)*8+24+'px';
-  every={head:-1,f:u=>{ const ins=d.ins.map(k=>{ const x=wireInto(n.id,k.k), s=x&&R[x.from]; return s&&s.t?{tex:s.t.tex,inv:x.out==='inverse'}:null; }), p=settingsAt(n,u); for(const [c,v] of cs) paintPreview(c,n.type,q.to?q.to(p,v):{...p,[q.k]:v},ins,a,u); }};
+  every={head:-1,f:u=>{ const ins=d.ins.map(k=>{ const x=wireInto(n.id,k.k), s=x&&R[x.from]; return s&&s.t?{tex:s.t.tex,inv:x.out==='inverse',id:x.from}:null; }), p=settingsAt(n,u); for(const [c,v] of cs) paintPreview(c,n.type,q.to?q.to(p,v):{...p,[q.k]:v},ins,a,u); }};
   const b=row.getBoundingClientRect(), H=peekEl.offsetHeight; peekEl.style.left=Math.max(10,$('panel').getBoundingClientRect().left-peekEl.offsetWidth-12)+'px'; peekEl.style.top=clamp(b.top+b.height/2-H/2,12,Math.max(12,innerHeight-H-12))+'px'; peekEl.classList.add('on');
 }
 function closePeek(){ clearTimeout(peekT); peekRow=null; if(peekEl.classList.contains('on')){ peekEl.classList.remove('on'); endPreviews(); } }
@@ -2347,7 +2491,7 @@ function addMenu(x,y,o={}){
   /* each tile is the node at work: on the picture it would be given, or on a stand-in */
   const pic=id=>nodeOf(id)&&!NODES[nodeOf(id).type].sig, one=sel.size===1&&pic([...sel][0])?[...sel][0]:null, base=o.at||o.to||o.from||o.wire?null:one||(pic(G.show)?G.show:null), fromId=o.from||(o.wire?o.wire.from:base), real=()=>!o.sig&&fromId&&!lacks(fromId)&&R[fromId]&&R[fromId].t||null;
   /* asked for each time: the working picture is replaced when its size changes, and the old one is gone */
-  const src=real()?{get tex(){ return (real()||(sample(0),sampled[0])).tex; },inv:(o.wire?o.wire.out:o.out)==='inverse'}:null, ratio=src?G.w/G.h:SHAPE, given=()=>src||sample(0), paintTile=(c,t,u,look)=>paintPreview(c,t,{...defaultsOf(t,look),...look},insFor(t,given()),NODES[t].ins.length?ratio:SHAPE,u);
+  const src=real()?{get tex(){ return (real()||(sample(0),sampled[0])).tex; },inv:(o.wire?o.wire.out:o.out)==='inverse',id:fromId}:null, ratio=src?G.w/G.h:SHAPE, given=()=>src||sample(0), paintTile=(c,t,u,look)=>paintPreview(c,t,{...defaultsOf(t,look),...look},insFor(t,given()),NODES[t].ins.length?ratio:SHAPE,u);
   pop.innerHTML=`<div class="gal"><input class="find" placeholder="${o.wire?'Put in between…':o.from||o.to?'Connect to…':'What do you want to do?'}" spellcheck="false" aria-label="Find a node"><div class="menu tiles"></div></div><div class="about"></div>`;
   const inp=pop.querySelector('input'), box=pop.querySelector('.menu'), about=pop.querySelector('.about'); let list=[], hot=0, lit=null, wait=0, px=0;
   const paint=()=>{
@@ -2467,7 +2611,7 @@ async function usePicture(n,file){ const id=await keepPicture(file); if(!id) ret
    node that makes the picture, last step first.
    ══════════════════════════════════════════════════════════════ */
 const body=$('controls'), folds=new Map();        /* folds: which Studio sections were opened or closed by hand */
-let view='nodes', live=[];                /* live: rows whose value a signal is moving */
+let view='nodes', live=[], tints=[];     /* live: rows whose value a signal is moving. tints: rows whose colours a picture may be giving */
 const el=(tag,cls,html)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; };
 function edited(n,k){ paintSum(n); wake(); const s=NODES[n.type].params.some(q=>q.when); return s; }
 
@@ -2504,31 +2648,39 @@ function segRow(opts,get,set,label){
   const s=el('div','seg'); s.setAttribute('role','group'); s.setAttribute('aria-label',label); s.append(el('i','thumb'));
   opts.forEach(v=>{ const b=el('button','',v); b.onclick=()=>{ set(v); paint(); }; s.append(b); });
   const paint=()=>{ const i=opts.indexOf(get()); s.style.setProperty('--n',opts.length); s.style.setProperty('--i',i); [...s.querySelectorAll('button')].forEach((b,j)=>b.setAttribute('aria-pressed',i===j)); };
-  paint(); return s;
+  s.paint=paint; paint(); return s;
 }
 function swatch(get,set,label){
   const w=el('div','sw'), b=el('button','swb'); w.style.setProperty('--c',get()); w.title=label; b.setAttribute('aria-label',label); b.setAttribute('aria-expanded','false');
   b.onclick=()=>picking===b?closeColour():openColour(b,get,v=>{ w.style.setProperty('--c',v); set(v); },label); w.append(b); return w;
 }
+/* the first change by hand: what the picture gave becomes the node's own */
+function takeOver(n){ const d=dressOf(n); if(!d) return; Object.assign(n.p,structuredClone(d)); n.p.own=true; tints.forEach(t=>{ if(t.n===n){ t.was='null'; if(t.seg) t.paint(); } }); }
+function tinted(n,paint,seg){ tints.push({n,paint,seg,was:JSON.stringify(dressOf(n))}); }
+/* whose colours: only asked when there is a picture to take them from */
+function whoseRow(n){
+  const A='From picture', s=segRow([A,'My own'],()=>n.p.own?'My own':A,v=>{ if(v===A) delete n.p.own; else takeOver(n); edited(n); syncPanel(); commit(); },'Where the colours come from'); tinted(n,s.paint,true); return s;
+}
 function colourRow(n,q){
-  const r=el('div','colrow'), h=el('input','hex'); h.value=n.p[q.k].toUpperCase(); h.spellcheck=false; h.setAttribute('aria-label',q.l+' hex');
-  const set=v=>{ n.p[q.k]=v; h.value=v.toUpperCase(); edited(n); const d=els[n.id]&&els[n.id].el.querySelectorAll('.inkdot'); if(d&&d.length) NODES[n.type].ins.forEach((x,i)=>x.ink===q.k&&d[i].style.setProperty('--c',v)); };
-  const s=swatch(()=>n.p[q.k],set,q.l);
-  h.onchange=()=>{ const v=hex2rgb(h.value)?rgb2hex(hex2rgb(h.value)):n.p[q.k]; set(v); s.style.setProperty('--c',v); commit(); };
+  const r=el('div','colrow'), h=el('input','hex'); h.value=shown(n)[q.k].toUpperCase(); h.spellcheck=false; h.setAttribute('aria-label',q.l+' hex');
+  const set=v=>{ takeOver(n); n.p[q.k]=v; h.value=v.toUpperCase(); edited(n); const d=els[n.id]&&els[n.id].el.querySelectorAll('.inkdot'); if(d&&d.length) NODES[n.type].ins.forEach((x,i)=>x.ink===q.k&&d[i].style.setProperty('--c',v)); };
+  const s=swatch(()=>shown(n)[q.k],set,q.l); tinted(n,()=>{ const v=shown(n)[q.k]; h.value=v.toUpperCase(); s.style.setProperty('--c',v); });
+  h.onchange=()=>{ const v=hex2rgb(h.value)?rgb2hex(hex2rgb(h.value)):shown(n)[q.k]; if(v.toUpperCase()===shown(n)[q.k].toUpperCase()){ h.value=v.toUpperCase(); return; } set(v); s.style.setProperty('--c',v); commit(); };
   r.append(s,el('span','',q.l),h);
   if(q.on){ const t=el('input','tick0'); t.type='checkbox'; t.checked=n.p[q.on]; t.title='Print this ink'; t.setAttribute('aria-label','Print '+q.l); t.onchange=()=>{ n.p[q.on]=t.checked; r.classList.toggle('no',!t.checked); refreshNode(n.id); commit(); }; r.classList.toggle('no',!t.checked); r.append(t); }
   return r;
 }
 function paletteRow(n,q){
-  const box=el('div',q.bar?'pal bar2':'pal'), max=(typeof q.max==='function'?q.max(n.p):q.max)||CMAX, w=el('div'), top=el('div','lbl',q.l); w.append(top,box); if(q.bar) w.append(el('div','ends','<span>Darkest parts</span><span>Lightest</span>'));
-  const ramp=()=>q.bar&&box.style.setProperty('--g',`linear-gradient(90deg,${n.p[q.k].length>1?n.p[q.k]:[n.p[q.k][0],n.p[q.k][0]]})`);
+  const box=el('div',q.bar?'pal bar2':'pal'), max=(typeof q.max==='function'?q.max(n.p):q.max)||CMAX, w=el('div'), top=el('div','lbl',q.l), [lo,hi]=q.ends||['Darkest parts','Lightest']; w.append(top,box); if(q.bar) w.append(el('div','ends',`<span>${lo}</span><span>${hi}</span>`));
+  const now=()=>shown(n)[q.k], mine=()=>{ takeOver(n); return n.p[q.k]; }, done=()=>{ paint(); edited(n); commit(); };
+  const ramp=()=>{ const c=now(); if(q.bar) box.style.setProperty('--g',`linear-gradient(90deg,${c.length>1?c:[c[0],c[0]]})`); };
   const paint=()=>{
-    box.innerHTML=''; top.innerHTML=q.l; const extra=q.bar?top:box; ramp(); box.style.setProperty('--d',Math.min(28,Math.floor(276/n.p[q.k].length))+'px');
-    n.p[q.k].forEach((c,i)=>{ const s=swatch(()=>n.p[q.k][i],v=>{ n.p[q.k][i]=v; ramp(); edited(n); },'Colour '+(i+1));
-      if(n.p[q.k].length>1){ const x=el('button','rm','×'); x.setAttribute('aria-label','Remove this colour'); x.onclick=e=>{ e.preventDefault(); e.stopPropagation(); n.p[q.k].splice(i,1); paint(); edited(n); commit(); }; s.append(x); } box.append(s); });
-    if(n.p[q.k].length<max){ const b=el('button','plus','+'); b.title='Add a colour'; b.setAttribute('aria-label','Add a colour'); b.onclick=()=>{ const c=n.p[q.k], l=hex2lch(c[c.length-1]); c.push(lch2hex(clamp(l.L+(l.L>.6?-.16:.16)),l.C,l.H+28).hex); paint(); edited(n); commit(); }; extra.append(b); }
-    if(n.p[q.k].length>1){ const b=el('button','plus rev','⇄'); b.title='Reverse the order'; b.setAttribute('aria-label','Reverse the order'); b.onclick=()=>{ n.p[q.k].reverse(); paint(); edited(n); commit(); }; extra.append(b); }
-  }; paint(); return w;
+    const c=now(); box.innerHTML=''; top.innerHTML=q.l; const extra=q.bar?top:box; ramp(); box.style.setProperty('--d',Math.min(28,Math.floor(276/c.length))+'px');
+    c.forEach((_,i)=>{ const s=swatch(()=>now()[i],v=>{ mine()[i]=v; ramp(); edited(n); },'Colour '+(i+1));
+      if(c.length>1){ const x=el('button','rm','×'); x.setAttribute('aria-label','Remove this colour'); x.onclick=e=>{ e.preventDefault(); e.stopPropagation(); mine().splice(i,1); done(); }; s.append(x); } box.append(s); });
+    if(c.length<max){ const b=el('button','plus','+'); b.title='Add a colour'; b.setAttribute('aria-label','Add a colour'); b.onclick=()=>{ const c=mine(), l=hex2lch(c[c.length-1]); c.push(lch2hex(clamp(l.L+(l.L>.6?-.16:.16)),l.C,l.H+28).hex); done(); }; extra.append(b); }
+    if(c.length>1){ const b=el('button','plus rev','⇄'); b.title='Reverse the order'; b.setAttribute('aria-label','Reverse the order'); b.onclick=()=>{ mine().reverse(); done(); }; extra.append(b); }
+  }; paint(); tinted(n,paint); return w;
 }
 /* ready sets of colours, each shown on the picture that is plugged in. Kept from one
    drawing of the panel to the next, so they do not blink */
@@ -2537,15 +2689,15 @@ function setsRow(n){
   const id=n.id, sets=NODES[n.type].sets(); let g=setRows[id];
   if(!g){ g=setRows[id]=el('div','sets'); g.setAttribute('role','group'); g.setAttribute('aria-label','Colour sets');
     sets.forEach((c,i)=>{ const b=el('button'), cv2=small(68,51); b.append(cv2); b.setAttribute('aria-label','Colour set '+(i+1)); g.append(b);
-      b.onclick=()=>{ const m=nodeOf(id); m.p.c=c.slice(); edited(m); syncPanel(); commit(); };
-      keepStill(cv2,()=>{ const m=nodeOf(id); if(!m) return; const w=wireInto(id,'in'), r=w&&!lacks(w.from)&&R[w.from]; if(r&&!r.t||w&&!lacks(w.from)&&!r) return false; paintPreview(cv2,m.type,{...settingsAt(m,head),c},[r?{tex:r.t.tex,inv:w.out==='inverse'}:sample(0)],r?G.w/G.h:SHAPE,head); }); }); }
+      b.onclick=()=>{ const m=nodeOf(id); m.p.c=c.slice(); m.p.own=true; edited(m); syncPanel(); commit(); };
+      keepStill(cv2,()=>{ const m=nodeOf(id); if(!m) return; const w=wireInto(id,'in'), r=w&&!lacks(w.from)&&R[w.from]; if(r&&!r.t||w&&!lacks(w.from)&&!r) return false; paintPreview(cv2,m.type,{...settingsAt(m,head),c,own:true},[r?{tex:r.t.tex,inv:w.out==='inverse'}:sample(0)],r?G.w/G.h:SHAPE,head); }); }); }
   else g.querySelectorAll('canvas').forEach(c=>[...stills].some(s=>s.c===c)||delete setRows[id]);
   if(!setRows[id]) return setsRow(n);
-  [...g.children].forEach((b,i)=>b.setAttribute('aria-pressed',sets[i].join().toUpperCase()===n.p.c.join().toUpperCase())); return g;
+  [...g.children].forEach((b,i)=>b.setAttribute('aria-pressed',sets[i].join().toUpperCase()===shown(n).c.join().toUpperCase())); return g;
 }
 /* a preset from the Studio brings its own words for a few settings */
 function usePreset(n,pr){
-  Object.assign(n.p,only(n.type,pr));
+  Object.assign(n.p,only(n.type,pr)); if('paper' in pr||'c' in pr) n.p.own=true;
   refreshNode(n.id); syncPanel(); commit();
 }
 /* Shuffle leaves alone whatever Motion is moving */
@@ -2564,7 +2716,8 @@ function section(n,fold,shut){
   s.append(h); const c=el('div','gb'), inner=el('div','gi'); c.append(inner); s.append(c);
   inner.append(el('p','say',d.say));
   if(d.shuffle){ const x=el('button','btn full','Shuffle'); x.title='A new one, in the same colours'; x.onclick=again; inner.append(x); }
-  if(d.sets) inner.append(setsRow(n)); const pre=d.presets&&d.presets(n.p), presetsRow=()=>{ const w=el('div','chips'); for(const k in pre){ const x=el('button','chip',k); const cs=pre[k].c||[pre[k].i1,pre[k].i2,pre[k].i3]; x.style.setProperty('--g',`linear-gradient(90deg,${cs.join(',')})`); x.onclick=()=>usePreset(n,pre[k]); w.append(x); } inner.append(w); };
+  const whose=hueWire(n)&&whoseRow(n); if(whose&&n.type!=='burn') inner.append(whose);
+  if(d.sets) inner.append(setsRow(n)); const pre=d.presets&&d.presets(n.p), presetsRow=()=>{ const w=el('div',d===NODES.burn?'chips plain':'chips'); for(const k in pre){ const x=el('button','chip',k); const cs=pre[k].c||[pre[k].i1,pre[k].i2,pre[k].i3]; x.style.setProperty('--g',`linear-gradient(90deg,${cs.join(',')})`); x.onclick=()=>usePreset(n,pre[k]); w.append(x); } inner.append(w); };
   if(pre&&!d.base) presetsRow();
   for(const q of d.params){
     if(q.hide||q.k==='seed'||(q.when&&!q.when(n.p))) continue;
@@ -2576,7 +2729,7 @@ function section(n,fold,shut){
     }
     else if(q.t==='tog'){ const l=el('label','check'); const i=el('input','tick0'); i.type='checkbox'; i.checked=n.p[q.k]; i.onchange=()=>{ n.p[q.k]=i.checked; edited(n); commit(); }; l.append(i,q.l); inner.append(l); }
     else if(q.t==='col') inner.append(colourRow(n,q));
-    else if(q.t==='cols') inner.append(paletteRow(n,q));
+    else if(q.t==='cols'){ if(whose&&n.type==='burn') inner.append(whose); inner.append(paletteRow(n,q)); }
     else if(q.t==='text'){ const i=el('input','field'); i.value=n.p[q.k]; i.maxLength=q.max; i.placeholder='Up to '+q.max+' letters'; i.spellcheck=false; i.autocapitalize='characters'; i.setAttribute('aria-label',q.l); i.oninput=()=>{ n.p[q.k]=i.value; edited(n); }; i.onchange=commit; inner.append(i); }
     else if(q.t==='pic'){ const b=el('button','btn full',n.p.src?'Replace picture':'Choose a picture'); b.onclick=()=>choosePicture(n); inner.append(b); }
     Object.assign(inner.lastElementChild.dataset,{pn:n.id,pk:q.k});       /* hovering it shows what it does */
@@ -2597,7 +2750,7 @@ function docSection(){
 }
 function syncPanel(){
   closePeek(); closeColour(true);
-  const y=body.scrollTop, was=body.dataset.for; live=[]; body.innerHTML='';
+  const y=body.scrollTop, was=body.dataset.for; live=[]; tints=[]; body.innerHTML='';
   let tag=view;
   if(view==='studio'){
     const ids=chainOf(G.show).reverse(); body.append(docSection()); ids.forEach((i,j)=>body.append(section(nodeOf(i),true,ids.length>4&&j>1)));
@@ -2606,22 +2759,28 @@ function syncPanel(){
   else{ body.append(docSection()); body.append(el('p','hint',G.nodes.length?'Choose a node to change it, and rest on any setting to see what it does.':'Pick a start on the board. Each step you add after it changes the picture.')); }
   body.dataset.for=tag; body.scrollTop=was===tag?y:0; paintLive();
 }
-function paintLive(){ for(const l of live){ const m=l.n.mod[l.k], w=wireInto(l.n.id,'p:'+l.k), s=w&&nodeOf(w.from); if(m&&s) l.now.style.left=l.at(m.from+(m.to-m.from)*signalAt(s.p,head)); } }
+/* a picture upstream changed, and the colours it gives with it */
+function paintTints(){
+  for(const t of tints){ const d=JSON.stringify(dressOf(t.n)); if(d!==t.was){ t.was=d; t.paint(); } }
+  for(const n of G.nodes) if(n.type==='layers'&&els[n.id]){ const p=shown(n), e=els[n.id], k=[p.i1,p.i2,p.i3,p.i4].join(); if(e.inks!==k){ e.inks=k; e.el.querySelectorAll('.inkdot').forEach((d,i)=>d.style.setProperty('--c',p['i'+(i+1)])); } }
+}
+function paintLive(){ paintTints(); for(const l of live){ const m=l.n.mod[l.k], w=wireInto(l.n.id,'p:'+l.k), s=w&&nodeOf(w.from); if(m&&s) l.now.style.left=l.at(m.from+(m.to-m.from)*signalAt(s.p,head)); } }
 function syncDoc(){ $('nameBtn').firstElementChild.textContent=G.name; document.title=G.name+' · Gradient Nodes'; syncSave(); }
 function syncSave(){ $('save').disabled=$('video').disabled=!G.show||lacks(G.show); }
 /* ══════════════════════════════════════════════════════════════
-   COLOUR — the picker a swatch opens: hue, saturation and lightness,
-   and a hex field that is ready to type in. It lives in the page, since
+   COLOUR — the picker a swatch opens, laid out like Adobe's: a large
+   field for saturation and brightness, a strip for hue, the numbers, and
+   a hex field that is ready to type in. It lives in the page, since
    some browsers (Firefox, Zen) open the system's own window instead, and
    leave it open.
    ══════════════════════════════════════════════════════════════ */
 const tint=$('tint'); let picking=null;                 /* picking: the swatch it belongs to, while it is open */
 /* all from 0 to 1 */
-function rgb2hsl([r,g,b]){
-  const a=Math.max(r,g,b), i=Math.min(r,g,b), l=(a+i)/2, d=a-i; if(d<1e-6) return [0,0,l];
-  const h=a===r?(g-b)/d+(g<b?6:0):a===g?(b-r)/d+2:(r-g)/d+4; return [h/6,d/(1-Math.abs(2*l-1)),l];
+function rgb2hsb([r,g,b]){
+  const a=Math.max(r,g,b), d=a-Math.min(r,g,b); if(d<1e-6) return [0,0,a];
+  const h=a===r?(g-b)/d+(g<b?6:0):a===g?(b-r)/d+2:(r-g)/d+4; return [h/6,d/a,a];
 }
-const hsl2rgb=(h,s,l)=>[0,8,4].map(n=>{ const k=(n+h*12)%12; return l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1)); });
+const hsb2rgb=(h,s,b)=>[5,3,1].map(n=>{ const k=(n+h*6)%6; return b-b*s*Math.max(0,Math.min(k,4-k,1)); });
 /* quiet: the panel is being redrawn (an undo, say), so nothing is recorded */
 function closeColour(quiet){
   if(!picking) return; const f=picking; picking=null; f.setAttribute('aria-expanded','false'); tint.classList.remove('on');
@@ -2629,26 +2788,27 @@ function closeColour(quiet){
 }
 function openColour(from,get,set,label){
   closeColour(); closePops(); picking=from; from.setAttribute('aria-expanded','true');
-  let v=[0,0,0]; const top=[360,100,100], names=['Hue','Saturation','Lightness'];
-  /* a grey has no hue, and black and white no saturation: keep the last ones, so the sliders do not jump */
-  const read=hex=>{ const n=rgb2hsl(hex2rgb(hex)); if(n[2]<=0||n[2]>=1) n[1]=v[1]; if(n[1]===0||n[2]<=0||n[2]>=1) n[0]=v[0]; v=n; };
+  let v=[0,0,0]; const top=[360,100,100], names=['Hue','Saturation','Brightness'];
+  /* a grey has no hue, and black no saturation: keep the last ones, so nothing jumps */
+  const read=hex=>{ const n=rgb2hsb(hex2rgb(hex)); if(n[2]<=0) n[1]=v[1]; if(n[1]===0||n[2]<=0) n[0]=v[0]; v=n; };
   read(get()); tint.innerHTML=''; tint.setAttribute('aria-label',label);
-  const head_=el('div','ti-top'), dot=el('i','ti-now'), hex=el('input','field'); hex.spellcheck=false; hex.maxLength=9; hex.setAttribute('aria-label',label+' hex'); head_.append(dot,hex); tint.append(head_);
-  const css=(h,s,l)=>`hsl(${h*360} ${s*100}% ${l*100}%)`;
-  const rows=names.map((name,i)=>{
-    const r=el('div','ti-row'), t=el('div','ti-track'), k=el('i'), n=el('input','hex'); t.tabIndex=0; t.setAttribute('role','slider'); t.setAttribute('aria-label',name); t.setAttribute('aria-valuemin',0); t.setAttribute('aria-valuemax',top[i]);
-    n.inputMode='numeric'; n.setAttribute('aria-label',name+' number'); const lab=el('span','',name[0]); lab.title=name; t.append(k); r.append(lab,t,n); tint.append(r);
-    const put=x=>{ v[i]=clamp(x); give(); };
-    t.onpointerdown=e=>{ if(e.button) return; t.focus({preventScroll:true}); t.setPointerCapture(e.pointerId); const b=t.getBoundingClientRect(), at=e2=>put((e2.clientX-b.left-9)/(b.width-18)); at(e); t.onpointermove=at; t.onpointerup=t.onpointercancel=()=>{ t.onpointermove=t.onpointerup=t.onpointercancel=null; commit(); }; };
-    const nudge=e=>{ const d={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[e.key]; if(!d||e.target===n&&/Left|Right/.test(e.key)) return; e.preventDefault(); put((Math.round(v[i]*top[i])+d*(e.shiftKey?10:1))/top[i]); commit(); };
-    t.onkeydown=nudge; n.onkeydown=nudge; n.onfocus=()=>n.select(); n.oninput=()=>{ const x=parseFloat(n.value); if(!isNaN(x)) put(x/top[i]); }; n.onchange=()=>{ paint(); commit(); };
-    return {t,k,n};
-  });
-  const now=()=>rgb2hex(hsl2rgb(...v));
+  /* the field: saturation across, brightness up. The strip beside it: hue */
+  const space=el('div','ti-space'), field=el('div','ti-field'), strip=el('div','ti-hue'), ring=el('i'), knob=el('i'), nums=el('div','ti-nums'), put=(i,x)=>{ v[i]=clamp(x); };
+  const area=(t,name,to)=>{ t.tabIndex=0; t.setAttribute('role','slider'); t.setAttribute('aria-label',name);
+    t.onpointerdown=e=>{ if(e.button) return; e.preventDefault(); t.focus({preventScroll:true}); t.setPointerCapture(e.pointerId); const b=t.getBoundingClientRect(), at=e2=>{ to((e2.clientX-b.left)/b.width,1-(e2.clientY-b.top)/b.height); give(); }; at(e); t.onpointermove=at; t.onpointerup=t.onpointercancel=()=>{ t.onpointermove=t.onpointerup=t.onpointercancel=null; commit(); }; }; };
+  area(field,'Saturation and brightness',(x,y)=>{ put(1,x); put(2,y); }); area(strip,'Hue',(x,y)=>put(0,y)); strip.setAttribute('aria-orientation','vertical'); strip.setAttribute('aria-valuemin',0); strip.setAttribute('aria-valuemax',360);
+  const step=(e,i,d)=>{ e.preventDefault(); put(i,(Math.round(v[i]*top[i])+d*(e.shiftKey?10:1))/top[i]); give(); commit(); }, arrow=e=>({ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1})[e.key];
+  field.onkeydown=e=>{ const d=arrow(e); if(d) step(e,/Left|Right/.test(e.key)?1:2,d); }; strip.onkeydown=e=>{ const d=arrow(e); if(d) step(e,0,d); };
+  field.append(ring); strip.append(knob); space.append(field,strip); tint.append(space);
+  const head_=el('div','ti-top'), dot=el('i','ti-now'), hex=el('input','field'); hex.spellcheck=false; hex.maxLength=9; hex.setAttribute('aria-label',label+' hex'); head_.append(dot,hex); tint.append(head_,nums);
+  const boxes=names.map((name,i)=>{ const w=el('label','',`<span>${name[0]}</span>`), n=el('input','hex'); w.title=name; n.inputMode='numeric'; n.setAttribute('aria-label',name+' number'); w.append(n); nums.append(w);
+    n.onkeydown=e=>{ const d=/Up|Down/.test(e.key)&&arrow(e); if(d){ step(e,i,d); n.value=Math.round(v[i]*top[i]); } }; n.onfocus=()=>n.select(); n.oninput=()=>{ const x=parseFloat(n.value); if(!isNaN(x)){ put(i,x/top[i]); give(); } }; n.onchange=()=>{ paint(); commit(); }; return n; });
+  const now=()=>rgb2hex(hsb2rgb(...v));
   const paint=()=>{
-    const c=now(), [h,s,l]=v; dot.style.background=c; if(document.activeElement!==hex) hex.value=c;
-    const bg=[Array.from({length:7},(_,i)=>css(i/6,1,.5)),[css(h,0,l),css(h,1,l)],['#000',css(h,s,.5),'#fff']];
-    rows.forEach((r,i)=>{ r.t.style.background=`linear-gradient(90deg,${bg[i][0]} 9px,${[...bg[i].slice(1,-1),bg[i].at(-1)].join(',')} calc(100% - 9px))`; r.k.style.left=`calc(9px + (100% - 18px)*${v[i]})`; r.k.style.background=i===0?css(h,1,.5):c; r.t.setAttribute('aria-valuenow',Math.round(v[i]*top[i])); if(document.activeElement!==r.n) r.n.value=Math.round(v[i]*top[i]); });
+    const c=now(), [h,s,b]=v, pure=rgb2hex(hsb2rgb(h,1,1)); dot.style.background=c; if(document.activeElement!==hex) hex.value=c;
+    field.style.setProperty('--h',pure); ring.style.left=s*100+'%'; ring.style.top=(1-b)*100+'%'; ring.style.background=c; knob.style.top=(1-h)*100+'%'; knob.style.background=pure;
+    field.setAttribute('aria-valuenow',Math.round(s*100)); field.setAttribute('aria-valuetext',`Saturation ${Math.round(s*100)}, brightness ${Math.round(b*100)}`); strip.setAttribute('aria-valuenow',Math.round(h*360));
+    boxes.forEach((n,i)=>{ if(document.activeElement!==n) n.value=Math.round(v[i]*top[i]); });
   };
   const give=()=>{ paint(); set(now()); };
   hex.oninput=()=>{ const t=hex.value.trim().replace(/^#/,''); if(t.length===6&&hex2rgb(t)){ read(t); give(); } };       /* as soon as it is a whole colour */
@@ -2676,10 +2836,10 @@ const HINTKEY='gs-nodes-suggest', GW=132, GH=134, STARTS=['gradient','symbol','p
 let suggest=true; try{ suggest=localStorage.getItem(HINTKEY)!=='off'; }catch(e){}
 /* what tends to look good after each node. 'node:Look' asks for one of its looks */
 const NEXT={
-  pattern:['ripple','bars','warp'], waves:['blur','mirror:Kaleido'], gradient:['mirror:Kaleido','symbol','bars'], image:['colour','screen','mirror:Kaleido'],
+  pattern:['ripple','bars','warp'], waves:['blur','mirror:Kaleido'], gradient:['mirror:Kaleido','symbol','bars'], image:['burn','colour','screen'],
   ripple:['adjust:Bands','mirror:Kaleido','bars'], warp:['bars','mirror:Kaleido'], mirror:['blur','ripple','warp'], bars:['mirror:Kaleido','warp','ripple'], mix:['adjust:Bands','blur','mirror:Kaleido'],
   adjust:['blur','ripple','mirror:Kaleido'], blur:['mirror:Kaleido','ripple'], colour:['grain','mirror:Kaleido','bars'], screen:['layers','colour'], grain:[], layers:[],
-  symbol:['tile','warp'], tile:['warp','mirror:Kaleido'], sticker:[]
+  symbol:['tile','warp'], tile:['warp','mirror:Kaleido'], sticker:[], burn:[]
 };
 const lookOf=s=>{ const [t,l]=s.split(':'), i=l?LOOKS[t].findIndex(x=>x.l===l):null; return {t,i,p:i==null?{}:LOOKS[t][i].p}; };
 /* does the picture have colour yet, or is it still grey? */
@@ -2716,7 +2876,7 @@ function put(g,x,y,w,h){ Object.assign(g,{x,y,w,h}); g.el.style.transform=`trans
 function makeGhost(s,id,i){
   const d=NODES[s.t], start=!id, w=start?164:120, h=start?123:90, b=el('button','ghost'+(start?' start':'')), c=small(w,h), c2=start&&LOOKS[s.t]?small(w,h):null;
   b.style.setProperty('--n',i); b.append(c,el('span','',d.name)); if(start) b.append(el('small','',d.start)); b.title=start?'Start with this':d.say; b.setAttribute('aria-label',(start?'Start with ':'Add ')+d.name);
-  const paint=(cv2,look,u)=>{ const r=id&&R[id]; if(id&&!(r&&r.t)) return false; paintPreview(cv2,s.t,{...defaultsOf(s.t,look),...look},id?[{tex:r.t.tex,inv:false}]:[],id?G.w/G.h:SHAPE,u); };
+  const paint=(cv2,look,u)=>{ const r=id&&R[id]; if(id&&!(r&&r.t)) return false; paintPreview(cv2,s.t,{...defaultsOf(s.t,look),...look},id?[{tex:r.t.tex,inv:false,id}]:[],id?G.w/G.h:SHAPE,u); };
   keepStill(c,()=>ghostOn===b||paint(c,s.i==null&&LOOKS[s.t]&&start?LOOKS[s.t][0].p:s.p,head));
   /* still until pointed at. A way to start also goes through its looks, and gives the one showing */
   b.onpointerenter=e=>{ if(e.pointerType==='touch'||pull) return; ghostOn=b; if(c2) startLooks(s.t); every={head:-1,always:!!c2,f:u=>c2?paintLooks(c,c2,s.t,(a,l)=>paint(a,l,u)):paint(c,s.p,u)}; };
@@ -3079,6 +3239,9 @@ const STARTERS={
   'Peeled sticker':{say:'Heat inside a star, cut out',n:{
     heat:['gradient',{style:'Thermal',seed:12}], mark:['symbol',{from:'Shape',shape:'Drop',sym:'Spin',points:5,spread:-.25,edge:0}], cut:['sticker',{corner:215,tilt:12,peel:.32,paper:'#F0B9C6'}]},
     w:['heat>mark.in','mark>cut.in'],show:'cut',size:[1080,1080]},
+  'Burnt sky':{say:'A sky, its edges burning in its own colours',n:{
+    sky:['gradient',{style:'Sky',seed:7}], edge:['burn',{...BURNS.Original,shape:'Oval',edge:30,feather:10,size:.8}]},
+    w:['sky>edge.in'],show:'edge',size:[1620,1080]},
   'Silk emblem':{say:'Silk inside a symbol, tiled',n:{
     silk:['gradient',{style:'Flow',seed:2210}], mark:['symbol',{from:'Shape',shape:'Petal',sym:'Spin',points:8,spread:-.15,line:.004,edge:0,corners:'Sharp',...SYMCOLS.Ink}], tile:['tile',{count:3,stagger:.5}]},
     w:['silk>mark.in','mark>tile.in'],show:'tile'},

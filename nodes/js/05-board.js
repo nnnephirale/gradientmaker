@@ -57,10 +57,10 @@ function buildNode(n){
   const row=(l,cls)=>{ const r=document.createElement('div'); r.className='nr '+(cls||''); r.innerHTML=`<span>${l}</span>`; el.append(r); return r; };
   for(const q of d.ins){
     if(!q.l){ port(well,'in',q.k,'pic','Picture in'); continue; }
-    const r=row(q.l,q.k==='map'||q.k==='mask'?'dim':'');
+    const r=row(q.l,['map','mask','pal'].includes(q.k)?'dim':'');
     if(q.ink){ const s=document.createElement('button'); s.className='inkdot'; s.style.setProperty('--c',n.p[q.ink]); s.title='Print this ink, or leave it out'; s.classList.toggle('no',!n.p[q.on]);
       s.onclick=e=>{ e.stopPropagation(); n.p[q.on]=!n.p[q.on]; refreshNode(n.id); syncPanel(); commit(); }; r.prepend(s); }
-    port(r,'in',q.k,'pic',q.l==='Where'?'Where it works: light areas get it, dark areas are left alone':q.l);
+    port(r,'in',q.k,'pic',q.l==='Where'?'Where it works: light areas get it, dark areas are left alone':q.k==='pal'?'Takes its colours from the picture plugged in here':q.l);
   }
   for(const w of G.wires) if(w.to===n.id&&w.at.startsWith('p:')){ const q=spec(n.type,w.at.slice(2)); port(row(q.l,'sig'),'in',w.at,'sig',q.l); }
   d.outs.forEach(o=>{ if(!o.l) port(well,'out',o.k,d.sig?'sig':'pic','Drag to another node'); else{ const r=row(o.l,'right'); port(r,'out',o.k,'pic',o.l); } });
@@ -184,7 +184,7 @@ function startPull(e,id,port){
     else if(t&&t!==(back?id:from)){
       if(back){ const d=NODES[nodeOf(t).type]; ok=join(t,o.port&&o.port.dataset.out||d.outs[0].k,id,port.dataset.at); }
       else if(sig){ if(o.port&&o.port.dataset.at&&o.port.dataset.at.startsWith('p:')) ok=join(from,out,t,o.port.dataset.at); else if(NODES[nodeOf(t).type].sig) toast('Motion plugs into a slider'); else sliderMenu(v,from,t); }
-      else{ const d=NODES[nodeOf(t).type], free=d.ins.find(q=>!wireInto(t,q.k))||d.ins[0], want=o.port&&o.port.dataset.at; if(want||free) ok=join(from,out,t,want||free.k); else toast(d.name+' makes its own picture, so nothing plugs into it',()=>blendWith(from,t),'Blend the two'); }
+      else{ const d=NODES[nodeOf(t).type], free=d.ins.find(q=>q.k!=='pal'&&!wireInto(t,q.k))||d.ins[0], want=o.port&&o.port.dataset.at; if(want||free) ok=join(from,out,t,want||free.k); else toast(d.name+' makes its own picture, so nothing plugs into it',()=>blendWith(from,t),'Blend the two'); }
     }else if(!t&&o.board&&!lifted&&Math.hypot(v.clientX-x0,v.clientY-y0)>12) addMenu(v.clientX,v.clientY,{at,from:back?null:from,out,to:back?id:null,port:port.dataset.at,sig});
     drawWires(); G.nodes.forEach(n=>syncNode(n.id)); syncPanel(); wake(true); if(ok||lifted) commit();
   });

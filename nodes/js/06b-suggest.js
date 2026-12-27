@@ -8,10 +8,10 @@ const HINTKEY='gs-nodes-suggest', GW=132, GH=134, STARTS=['gradient','symbol','p
 let suggest=true; try{ suggest=localStorage.getItem(HINTKEY)!=='off'; }catch(e){}
 /* what tends to look good after each node. 'node:Look' asks for one of its looks */
 const NEXT={
-  pattern:['ripple','bars','warp'], waves:['blur','mirror:Kaleido'], gradient:['mirror:Kaleido','symbol','bars'], image:['colour','screen','mirror:Kaleido'],
+  pattern:['ripple','bars','warp'], waves:['blur','mirror:Kaleido'], gradient:['mirror:Kaleido','symbol','bars'], image:['burn','colour','screen'],
   ripple:['adjust:Bands','mirror:Kaleido','bars'], warp:['bars','mirror:Kaleido'], mirror:['blur','ripple','warp'], bars:['mirror:Kaleido','warp','ripple'], mix:['adjust:Bands','blur','mirror:Kaleido'],
   adjust:['blur','ripple','mirror:Kaleido'], blur:['mirror:Kaleido','ripple'], colour:['grain','mirror:Kaleido','bars'], screen:['layers','colour'], grain:[], layers:[],
-  symbol:['tile','warp'], tile:['warp','mirror:Kaleido'], sticker:[]
+  symbol:['tile','warp'], tile:['warp','mirror:Kaleido'], sticker:[], burn:[]
 };
 const lookOf=s=>{ const [t,l]=s.split(':'), i=l?LOOKS[t].findIndex(x=>x.l===l):null; return {t,i,p:i==null?{}:LOOKS[t][i].p}; };
 /* does the picture have colour yet, or is it still grey? */
@@ -48,7 +48,7 @@ function put(g,x,y,w,h){ Object.assign(g,{x,y,w,h}); g.el.style.transform=`trans
 function makeGhost(s,id,i){
   const d=NODES[s.t], start=!id, w=start?164:120, h=start?123:90, b=el('button','ghost'+(start?' start':'')), c=small(w,h), c2=start&&LOOKS[s.t]?small(w,h):null;
   b.style.setProperty('--n',i); b.append(c,el('span','',d.name)); if(start) b.append(el('small','',d.start)); b.title=start?'Start with this':d.say; b.setAttribute('aria-label',(start?'Start with ':'Add ')+d.name);
-  const paint=(cv2,look,u)=>{ const r=id&&R[id]; if(id&&!(r&&r.t)) return false; paintPreview(cv2,s.t,{...defaultsOf(s.t,look),...look},id?[{tex:r.t.tex,inv:false}]:[],id?G.w/G.h:SHAPE,u); };
+  const paint=(cv2,look,u)=>{ const r=id&&R[id]; if(id&&!(r&&r.t)) return false; paintPreview(cv2,s.t,{...defaultsOf(s.t,look),...look},id?[{tex:r.t.tex,inv:false,id}]:[],id?G.w/G.h:SHAPE,u); };
   keepStill(c,()=>ghostOn===b||paint(c,s.i==null&&LOOKS[s.t]&&start?LOOKS[s.t][0].p:s.p,head));
   /* still until pointed at. A way to start also goes through its looks, and gives the one showing */
   b.onpointerenter=e=>{ if(e.pointerType==='touch'||pull) return; ghostOn=b; if(c2) startLooks(s.t); every={head:-1,always:!!c2,f:u=>c2?paintLooks(c,c2,s.t,(a,l)=>paint(a,l,u)):paint(c,s.p,u)}; };

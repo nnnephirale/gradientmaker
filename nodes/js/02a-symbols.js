@@ -200,10 +200,10 @@ function svgOf(u,paper=true){
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">\n${defs}${back}\n${body}\n</svg>\n`;
 }
 /* ── a picture with nothing behind it: drawn on black and on white, and the difference is what is see-through ── */
-function paperNode(id){ const n=nodeOf(id); if(!n) return null; if(n.type==='tile'){ const w=wireInto(id,'in'); return w?paperNode(w.from):null; } return n.type==='symbol'||n.type==='sticker'?wireInto(id,'behind')?null:n:null; }
+function paperNode(id){ const n=nodeOf(id); if(!n) return null; if(n.type==='tile'){ const w=wireInto(id,'in'); return w?paperNode(w.from):null; } return ['symbol','sticker','burn'].includes(n.type)?wireInto(id,'behind')?null:n:null; }
 function drawClear(c,u){
-  const n=paperNode(G.show), was=n.p.paper, {width:w,height:h}=c, d=sheet(w,h,true), x=d.getContext('2d'), one=col=>{ n.p.paper=col; drawTo(d,u); return x.getImageData(0,0,w,h); };
-  let A,B; try{ A=one('#000000'); B=one('#FFFFFF'); }finally{ n.p.paper=was; }
+  const n=paperNode(G.show), {width:w,height:h}=c, d=sheet(w,h,true), x=d.getContext('2d'), one=c=>{ bareOf={id:n.id,c}; drawTo(d,u); return x.getImageData(0,0,w,h); };
+  let A,B; try{ A=one('#000000'); B=one('#FFFFFF'); }finally{ bareOf=null; }
   const a=A.data, b=B.data; for(let i=0;i<a.length;i+=4){ const v=255-Math.max(0,((b[i]-a[i])+(b[i+1]-a[i+1])+(b[i+2]-a[i+2]))/3), k=v>0?255/v:0; a[i]*=k; a[i+1]*=k; a[i+2]*=k; a[i+3]=v; }
   const o=c.getContext('2d'); x.putImageData(A,0,0); o.clearRect(0,0,w,h); o.drawImage(d,0,0);
 }

@@ -22,6 +22,9 @@ const STARTERS={
   'Peeled sticker':{say:'Heat inside a star, cut out',n:{
     heat:['gradient',{style:'Thermal',seed:12}], mark:['symbol',{from:'Shape',shape:'Drop',sym:'Spin',points:5,spread:-.25,edge:0}], cut:['sticker',{corner:215,tilt:12,peel:.32,paper:'#F0B9C6'}]},
     w:['heat>mark.in','mark>cut.in'],show:'cut',size:[1080,1080]},
+  'Burnt sky':{say:'A sky, its edges burning in its own colours',n:{
+    sky:['gradient',{style:'Sky',seed:7}], edge:['burn',{...BURNS.Original,shape:'Oval',edge:30,feather:10,size:.8}]},
+    w:['sky>edge.in'],show:'edge',size:[1620,1080]},
   'Silk emblem':{say:'Silk inside a symbol, tiled',n:{
     silk:['gradient',{style:'Flow',seed:2210}], mark:['symbol',{from:'Shape',shape:'Petal',sym:'Spin',points:8,spread:-.15,line:.004,edge:0,corners:'Sharp',...SYMCOLS.Ink}], tile:['tile',{count:3,stagger:.5}]},
     w:['silk>mark.in','mark>tile.in'],show:'tile'},

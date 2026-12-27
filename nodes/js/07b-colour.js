@@ -1,16 +1,17 @@
 /* ══════════════════════════════════════════════════════════════
-   COLOUR — the picker a swatch opens: hue, saturation and lightness,
-   and a hex field that is ready to type in. It lives in the page, since
+   COLOUR — the picker a swatch opens, laid out like Adobe's: a large
+   field for saturation and brightness, a strip for hue, the numbers, and
+   a hex field that is ready to type in. It lives in the page, since
    some browsers (Firefox, Zen) open the system's own window instead, and
    leave it open.
    ══════════════════════════════════════════════════════════════ */
 const tint=$('tint'); let picking=null;                 /* picking: the swatch it belongs to, while it is open */
 /* all from 0 to 1 */
-function rgb2hsl([r,g,b]){
-  const a=Math.max(r,g,b), i=Math.min(r,g,b), l=(a+i)/2, d=a-i; if(d<1e-6) return [0,0,l];
-  const h=a===r?(g-b)/d+(g<b?6:0):a===g?(b-r)/d+2:(r-g)/d+4; return [h/6,d/(1-Math.abs(2*l-1)),l];
+function rgb2hsb([r,g,b]){
+  const a=Math.max(r,g,b), d=a-Math.min(r,g,b); if(d<1e-6) return [0,0,a];
+  const h=a===r?(g-b)/d+(g<b?6:0):a===g?(b-r)/d+2:(r-g)/d+4; return [h/6,d/a,a];
 }
-const hsl2rgb=(h,s,l)=>[0,8,4].map(n=>{ const k=(n+h*12)%12; return l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1)); });
+const hsb2rgb=(h,s,b)=>[5,3,1].map(n=>{ const k=(n+h*6)%6; return b-b*s*Math.max(0,Math.min(k,4-k,1)); });
 /* quiet: the panel is being redrawn (an undo, say), so nothing is recorded */
 function closeColour(quiet){
   if(!picking) return; const f=picking; picking=null; f.setAttribute('aria-expanded','false'); tint.classList.remove('on');
@@ -18,26 +19,27 @@ function closeColour(quiet){
 }
 function openColour(from,get,set,label){
   closeColour(); closePops(); picking=from; from.setAttribute('aria-expanded','true');
-  let v=[0,0,0]; const top=[360,100,100], names=['Hue','Saturation','Lightness'];
-  /* a grey has no hue, and black and white no saturation: keep the last ones, so the sliders do not jump */
-  const read=hex=>{ const n=rgb2hsl(hex2rgb(hex)); if(n[2]<=0||n[2]>=1) n[1]=v[1]; if(n[1]===0||n[2]<=0||n[2]>=1) n[0]=v[0]; v=n; };
+  let v=[0,0,0]; const top=[360,100,100], names=['Hue','Saturation','Brightness'];
+  /* a grey has no hue, and black no saturation: keep the last ones, so nothing jumps */
+  const read=hex=>{ const n=rgb2hsb(hex2rgb(hex)); if(n[2]<=0) n[1]=v[1]; if(n[1]===0||n[2]<=0) n[0]=v[0]; v=n; };
   read(get()); tint.innerHTML=''; tint.setAttribute('aria-label',label);
-  const head_=el('div','ti-top'), dot=el('i','ti-now'), hex=el('input','field'); hex.spellcheck=false; hex.maxLength=9; hex.setAttribute('aria-label',label+' hex'); head_.append(dot,hex); tint.append(head_);
-  const css=(h,s,l)=>`hsl(${h*360} ${s*100}% ${l*100}%)`;
-  const rows=names.map((name,i)=>{
-    const r=el('div','ti-row'), t=el('div','ti-track'), k=el('i'), n=el('input','hex'); t.tabIndex=0; t.setAttribute('role','slider'); t.setAttribute('aria-label',name); t.setAttribute('aria-valuemin',0); t.setAttribute('aria-valuemax',top[i]);
-    n.inputMode='numeric'; n.setAttribute('aria-label',name+' number'); const lab=el('span','',name[0]); lab.title=name; t.append(k); r.append(lab,t,n); tint.append(r);
-    const put=x=>{ v[i]=clamp(x); give(); };
-    t.onpointerdown=e=>{ if(e.button) return; t.focus({preventScroll:true}); t.setPointerCapture(e.pointerId); const b=t.getBoundingClientRect(), at=e2=>put((e2.clientX-b.left-9)/(b.width-18)); at(e); t.onpointermove=at; t.onpointerup=t.onpointercancel=()=>{ t.onpointermove=t.onpointerup=t.onpointercancel=null; commit(); }; };
-    const nudge=e=>{ const d={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[e.key]; if(!d||e.target===n&&/Left|Right/.test(e.key)) return; e.preventDefault(); put((Math.round(v[i]*top[i])+d*(e.shiftKey?10:1))/top[i]); commit(); };
-    t.onkeydown=nudge; n.onkeydown=nudge; n.onfocus=()=>n.select(); n.oninput=()=>{ const x=parseFloat(n.value); if(!isNaN(x)) put(x/top[i]); }; n.onchange=()=>{ paint(); commit(); };
-    return {t,k,n};
-  });
-  const now=()=>rgb2hex(hsl2rgb(...v));
+  /* the field: saturation across, brightness up. The strip beside it: hue */
+  const space=el('div','ti-space'), field=el('div','ti-field'), strip=el('div','ti-hue'), ring=el('i'), knob=el('i'), nums=el('div','ti-nums'), put=(i,x)=>{ v[i]=clamp(x); };
+  const area=(t,name,to)=>{ t.tabIndex=0; t.setAttribute('role','slider'); t.setAttribute('aria-label',name);
+    t.onpointerdown=e=>{ if(e.button) return; e.preventDefault(); t.focus({preventScroll:true}); t.setPointerCapture(e.pointerId); const b=t.getBoundingClientRect(), at=e2=>{ to((e2.clientX-b.left)/b.width,1-(e2.clientY-b.top)/b.height); give(); }; at(e); t.onpointermove=at; t.onpointerup=t.onpointercancel=()=>{ t.onpointermove=t.onpointerup=t.onpointercancel=null; commit(); }; }; };
+  area(field,'Saturation and brightness',(x,y)=>{ put(1,x); put(2,y); }); area(strip,'Hue',(x,y)=>put(0,y)); strip.setAttribute('aria-orientation','vertical'); strip.setAttribute('aria-valuemin',0); strip.setAttribute('aria-valuemax',360);
+  const step=(e,i,d)=>{ e.preventDefault(); put(i,(Math.round(v[i]*top[i])+d*(e.shiftKey?10:1))/top[i]); give(); commit(); }, arrow=e=>({ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1})[e.key];
+  field.onkeydown=e=>{ const d=arrow(e); if(d) step(e,/Left|Right/.test(e.key)?1:2,d); }; strip.onkeydown=e=>{ const d=arrow(e); if(d) step(e,0,d); };
+  field.append(ring); strip.append(knob); space.append(field,strip); tint.append(space);
+  const head_=el('div','ti-top'), dot=el('i','ti-now'), hex=el('input','field'); hex.spellcheck=false; hex.maxLength=9; hex.setAttribute('aria-label',label+' hex'); head_.append(dot,hex); tint.append(head_,nums);
+  const boxes=names.map((name,i)=>{ const w=el('label','',`<span>${name[0]}</span>`), n=el('input','hex'); w.title=name; n.inputMode='numeric'; n.setAttribute('aria-label',name+' number'); w.append(n); nums.append(w);
+    n.onkeydown=e=>{ const d=/Up|Down/.test(e.key)&&arrow(e); if(d){ step(e,i,d); n.value=Math.round(v[i]*top[i]); } }; n.onfocus=()=>n.select(); n.oninput=()=>{ const x=parseFloat(n.value); if(!isNaN(x)){ put(i,x/top[i]); give(); } }; n.onchange=()=>{ paint(); commit(); }; return n; });
+  const now=()=>rgb2hex(hsb2rgb(...v));
   const paint=()=>{
-    const c=now(), [h,s,l]=v; dot.style.background=c; if(document.activeElement!==hex) hex.value=c;
-    const bg=[Array.from({length:7},(_,i)=>css(i/6,1,.5)),[css(h,0,l),css(h,1,l)],['#000',css(h,s,.5),'#fff']];
-    rows.forEach((r,i)=>{ r.t.style.background=`linear-gradient(90deg,${bg[i][0]} 9px,${[...bg[i].slice(1,-1),bg[i].at(-1)].join(',')} calc(100% - 9px))`; r.k.style.left=`calc(9px + (100% - 18px)*${v[i]})`; r.k.style.background=i===0?css(h,1,.5):c; r.t.setAttribute('aria-valuenow',Math.round(v[i]*top[i])); if(document.activeElement!==r.n) r.n.value=Math.round(v[i]*top[i]); });
+    const c=now(), [h,s,b]=v, pure=rgb2hex(hsb2rgb(h,1,1)); dot.style.background=c; if(document.activeElement!==hex) hex.value=c;
+    field.style.setProperty('--h',pure); ring.style.left=s*100+'%'; ring.style.top=(1-b)*100+'%'; ring.style.background=c; knob.style.top=(1-h)*100+'%'; knob.style.background=pure;
+    field.setAttribute('aria-valuenow',Math.round(s*100)); field.setAttribute('aria-valuetext',`Saturation ${Math.round(s*100)}, brightness ${Math.round(b*100)}`); strip.setAttribute('aria-valuenow',Math.round(h*360));
+    boxes.forEach((n,i)=>{ if(document.activeElement!==n) n.value=Math.round(v[i]*top[i]); });
   };
   const give=()=>{ paint(); set(now()); };
   hex.oninput=()=>{ const t=hex.value.trim().replace(/^#/,''); if(t.length===6&&hex2rgb(t)){ read(t); give(); } };       /* as soon as it is a whole colour */

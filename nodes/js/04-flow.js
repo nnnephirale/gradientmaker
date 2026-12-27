@@ -83,6 +83,7 @@ function join(from,out,to,at){
   G.wires=G.wires.filter(w=>!(w.to===to&&w.at===at)); G.wires.push({from,out,to,at});
   if(p){ const n=nodeOf(to),k=at.slice(2),q=spec(n.type,k);
     if(!n.mod[k]) n.mod[k]=q.cyc?{from:q.min,to:q.max}:swing(q,n.p[k]); }
+  if(at==='pal') delete nodeOf(to).p.own;            /* asked for by hand: the picture has its say again */
   refreshNode(to); return true;
 }
 /* a signal swings a slider from where it stands to a third of its range further on */
@@ -117,20 +118,22 @@ function paste(at){
 /* ══ working out the picture ══════════════════════════════════ */
 const R={};                              /* what each node has painted: {t,key,ver} */
 let verN=1;
+let bareOf=null;                         /* while a see-through picture is worked out: whose background to swap, and for what */
 function settingsAt(n,u){
   let p=n.p, own=false;
   for(const w of G.wires) if(w.to===n.id&&w.at.startsWith('p:')){
     const k=w.at.slice(2), m=n.mod[k], s=nodeOf(w.from); if(!m||!s) continue;
     if(!own){ p={...p}; own=true; } p[k]=m.from+(m.to-m.from)*signalAt(s.p,u);
   }
-  return p;
+  const d=dressOf(n); if(d) p={...p,...d,own:true};
+  return bareOf&&bareOf.id===n.id?{...p,paper:bareOf.c}:p;
 }
 /* paint the nodes in ids (sources first). store: where results are kept */
 function runNodes(ids,w,h,u,store,after){
   let painted=0;
   for(const id of ids){
     const n=nodeOf(id), d=NODES[n.type]; if(d.sig) continue;
-    const p=settingsAt(n,u), ins=d.ins.map(q=>{ const c=wireInto(id,q.k), s=c&&store[c.from]; return s&&s.t?{tex:s.t.tex,inv:c.out==='inverse',ver:s.ver,cut:cuts(c.from)}:null; });
+    const p=settingsAt(n,u), ins=d.ins.map(q=>{ const c=wireInto(id,q.k), s=c&&store[c.from]; return s&&s.t?{tex:s.t.tex,inv:c.out==='inverse',ver:d.ins.find(x=>x.k===q.k).k==='pal'?0:s.ver,cut:cuts(c.from)}:null; });
     const pic=p.src?(picTex(p.src)?1:0):0;
     const key=JSON.stringify([n.type,p,w,h,pic,G.loop,d.timed&&d.timed(p)?u:0,ins.map(i=>i&&[i.ver,i.inv])]);
     const r=store[id]=store[id]||{};

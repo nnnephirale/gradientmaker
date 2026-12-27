@@ -13,7 +13,7 @@ function addMenu(x,y,o={}){
   /* each tile is the node at work: on the picture it would be given, or on a stand-in */
   const pic=id=>nodeOf(id)&&!NODES[nodeOf(id).type].sig, one=sel.size===1&&pic([...sel][0])?[...sel][0]:null, base=o.at||o.to||o.from||o.wire?null:one||(pic(G.show)?G.show:null), fromId=o.from||(o.wire?o.wire.from:base), real=()=>!o.sig&&fromId&&!lacks(fromId)&&R[fromId]&&R[fromId].t||null;
   /* asked for each time: the working picture is replaced when its size changes, and the old one is gone */
-  const src=real()?{get tex(){ return (real()||(sample(0),sampled[0])).tex; },inv:(o.wire?o.wire.out:o.out)==='inverse'}:null, ratio=src?G.w/G.h:SHAPE, given=()=>src||sample(0), paintTile=(c,t,u,look)=>paintPreview(c,t,{...defaultsOf(t,look),...look},insFor(t,given()),NODES[t].ins.length?ratio:SHAPE,u);
+  const src=real()?{get tex(){ return (real()||(sample(0),sampled[0])).tex; },inv:(o.wire?o.wire.out:o.out)==='inverse',id:fromId}:null, ratio=src?G.w/G.h:SHAPE, given=()=>src||sample(0), paintTile=(c,t,u,look)=>paintPreview(c,t,{...defaultsOf(t,look),...look},insFor(t,given()),NODES[t].ins.length?ratio:SHAPE,u);
   pop.innerHTML=`<div class="gal"><input class="find" placeholder="${o.wire?'Put in between…':o.from||o.to?'Connect to…':'What do you want to do?'}" spellcheck="false" aria-label="Find a node"><div class="menu tiles"></div></div><div class="about"></div>`;
   const inp=pop.querySelector('input'), box=pop.querySelector('.menu'), about=pop.querySelector('.about'); let list=[], hot=0, lit=null, wait=0, px=0;
   const paint=()=>{

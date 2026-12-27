@@ -149,6 +149,14 @@ const glide = async (f, sel, s = .8) => {
   const m = Math.round(s * 20); for (let i = 0; i < m; i++) { await f.page.evaluate(d => { if (__box) __box.scrollTop += d; }, by / m); await f.wait(.05); }
 };
 const CLIPS = {
+  burn: b => film('burn', b, { ...APP, setup: [open, ['Kaleidoscope', 'grain']], cursor: [420, 470] }, async f => {
+    await f.wait(.4); await f.click('#addBtn', .7); f.zoom(0, 0, 860, .9); await f.wait(.6); await f.type('fuzzy', 3); await f.wait(1.5); await f.click('.looks button:has-text("Oval")', .8); f.zoom(240, 0, 880, .9); await f.wait(1.3); await glide(f, '.ctl[data-k=edge]', .7);
+    await f.move('.ctl[data-k=edge]', .7, [.24, .5]); await f.down(); await f.move('.ctl[data-k=edge]', 1.3, [.6, .5]); await f.move('.ctl[data-k=edge]', .9, [.3, .5]); await f.up(); await f.move([660, 600], .6); await f.wait(1.2);
+  }),
+  hues: b => film('hues', b, { ...APP, setup: [open, ['Crest', 'symbol', 'sky']], cursor: [560, 600] }, async f => {
+    const s = await socket(f, 'gradient'), t = await f.page.evaluate(() => { const n = G.nodes.find(n => n.type === 'symbol'), r = [...els[n.id].el.querySelectorAll('.port')].find(p => p.dataset.at === 'pal' || p.dataset.k === 'pal').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+    await f.wait(.7); await f.move(s, .8); await f.down(); await f.move(t, 1.2); await f.wait(.3); await f.up(); await f.wait(1.8); f.zoom(420, 110, 700, .9); await f.click('#controls button:has-text("Moss")', .9); await f.wait(1.1); await f.click('#controls button:has-text("From picture")', .6); await f.wait(1.5);
+  }),
   symbols: b => stills(b, 'symbols', [[APP.url, [sheet, [12, 94, 94, Array.from({ length: 84 }, (_, seed) => ({ ...PLAIN, seed, spread: -.15, ...WAYS[seed % 6] }))]], [0, 0, 1194, 694], 1800]]),
   symbolcols: b => stills(b, 'symbolcols', [[APP.url, [sheet, [4, 210, 128, null, [{ sym: 'Mirror', seed: 52, corners: 'Sharp' }, { from: 'Shape', shape: 'Moon', sym: 'Spin', points: 7 }]]], [0, 0, 858, 530], 1500]]),
   shuffle: b => film('shuffle', b, { ...APP, setup: [open, ['Crest', 'symbol', 'steady']], cursor: [640, 560], start: [240, 0, 880] }, async f => {
@@ -157,7 +165,7 @@ const CLIPS = {
   }),
   colour: b => film('colour', b, { ...APP, setup: [open, ['Crest', 'symbol']], cursor: [560, 590], start: [240, 0, 880] }, async f => {
     await f.wait(.3); await glide(f, '.colrow'); f.zoom(420, 262, 700, .9); await f.click('.colrow .swb', .8); await f.wait(.8); await f.type('E8A33D', 4); await f.wait(.9);
-    await f.move('.ti-track', .7, [.12, .5]); await f.down(); await f.move('.ti-track', 1.6, [.48, .5]); await f.up(); await f.wait(.5); f.zoom(240, 0, 880, .8); await f.click([470, 640], .8); await f.wait(1.3);
+    await f.move('.ti-hue', .7, [.5, .88]); await f.down(); await f.move('.ti-hue', 1.6, [.5, .52]); await f.up(); await f.wait(.5); f.zoom(240, 0, 880, .8); await f.click([330, 610], .8); await f.wait(1.3);
   }),
   zoom: b => film('zoom', b, { ...APP, setup: [open, ['Singing plate']], cursor: [560, 560] }, async f => {
     const at = await f.page.evaluate(() => { const r = els[G.nodes.find(n => n.type === 'waves').id].cv.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });

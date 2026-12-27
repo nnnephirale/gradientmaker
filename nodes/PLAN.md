@@ -1,6 +1,6 @@
 # Gradient Nodes: the plan
 
-1. **Node editor** (built). 19 nodes, signals, the riso print chain, Nodes and
+1. **Node editor** (built). 20 nodes, signals, the riso print chain, Nodes and
    Studio views of one document, PNG and video.
    Everything explains itself: previews in Add, on each setting and in the
    flows list, with plain names. New nodes need words too.
@@ -17,6 +17,9 @@
    A picture can go inside or behind a symbol, and a symbol plugged into Where
    works as a mask. Not taken from the reference: paper wear and creases,
    uploading a typeface.
+   Burn (built) is the Fuzzy Burn page as a node. Colours and background come from its own
+   picture; Recolour, Ink print and Symbol take theirs from whatever is plugged into
+   Colours. Still to come: burning around a symbol's outline.
 3. **Richer looks.** Gradient echo on type, curved and woven bars, a mask per
    ink and knockout, solo inks and compare, stirring the cymatics by pointer.
 4. **One app.** Open saved Gradient Studio sessions as nodes, keyframes beside

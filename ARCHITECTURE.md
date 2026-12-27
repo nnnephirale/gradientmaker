@@ -101,15 +101,17 @@ next is in `nodes/PLAN.md`.
 | `nodes/js/01-engine.js` | WebGL2: textures, compiling a node's shader, painting it, `blit` |
 | `nodes/js/02-nodes.js` | Every node (`NODES`): inputs, settings, shader, presets. Gradient's four styles are in `STYLES`, and `restyle` moves between them. A new node is one entry here and its words in `nodes/js/02b-words.js`; menu, previews, panel and saving follow |
 | `nodes/js/02a-symbols.js` | Symbol, Tile and Sticker. Symbols are worked out as paths (`layOut`, `drawing`), which both the picture and the SVG (`svgOf`) are drawn from. Letters (`LETTERS`), shapes, Shuffle, and pictures with nothing behind them (`drawClear`) |
+| `nodes/js/02c-burn.js` | Burn, ported from the Fuzzy Burn page: its shader, its presets (`BURNS`, the first being how a new one starts) and where the picture's own edges are. `edges` tells a preview to show the whole picture |
 | `nodes/js/02b-words.js` | The name and plain-words description of every node and setting (`WORDS`, `HINTS`) |
 | `nodes/js/03-studio.js` | Runs the Studio's Soft, Flow, Sky and Thermal shaders for the Gradient node; pictures for the Image node |
 | `nodes/js/04-flow.js` | The document, undo, saving (`gs-nodes`), wiring rules, updating flows saved by older versions (`tidyDoc`), which nodes have no picture (`lacks`), and working out the picture (`runNodes`) |
+| `nodes/js/04b-palette.js` | Colours read out of a picture (`coloursOf`, kept until the picture's settings change), and what each node with a Colours socket makes of them (`dress`). `n.p.own` means they were changed by hand |
 | `nodes/js/05-board.js` | Pan and zoom, drawing nodes and wires, dragging, selecting, tidying |
 | `nodes/js/05b-previews.js` | Small live pictures: Add menu tiles, the looks they go through (`LOOKS`), a setting's effect on hover (`openPeek`), pictures repainted after each change (`keepStill`), flow thumbnails |
 | `nodes/js/06-menus.js` | Add menu, slotting a new node into a chain (`slotIn`), blending two pictures (`blendWith`), signal-to-slider menu, the list of flows |
 | `nodes/js/06b-suggest.js` | The faint next steps on the board, what goes well after what (`NEXT`), their switch, and the + on a wire. Loads after `07-panel.js` |
 | `nodes/js/07-panel.js` | The sidebar, built from a node's settings, for both views |
-| `nodes/js/07b-colour.js` | The colour picker a swatch opens (`openColour`): hue, saturation, lightness and hex, in the page rather than the system's window. `picking` is the swatch it belongs to |
+| `nodes/js/07b-colour.js` | The colour picker a swatch opens (`openColour`): a saturation and brightness field, a hue strip, numbers and hex, in the page rather than the system's window. `picking` is the swatch it belongs to |
 | `nodes/js/08-picture.js` | Clock, drawing loop, preview, Studio view, scrubber |
 | `nodes/js/09-export.js` | `toast`, drawing at full size (`drawTo`), the MP4 writer and encoder, live recording where there is no encoder |
 | `nodes/js/09b-save.js` | The save window: choices, file sizes, progress, and the GIF writer. Its state is `SV` |
